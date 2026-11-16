@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\StoreSetting;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,21 +26,74 @@ class ProductController extends Controller
     ];
 
     /**
-     * Todos los productos disponibles, o los que coinciden con la búsqueda del encabezado.
+     * Catálogo completo: todos los productos disponibles, o los de la búsqueda del encabezado,
+     * con filtros de categoría (?categoria=slug), precio (?desde= &hasta=) y ofertas (?ofertas=1).
      */
     public function index(Request $request): View
     {
         $term = trim((string) $request->query('q'));
 
-        $products = Product::availableInStore()
-            ->when($term !== '', fn (Builder $query) => $query->whereLike('name', "%{$term}%"));
+        $category = $request->filled('categoria')
+            ? Category::query()->where('is_active', true)->firstWhere('slug', $request->query('categoria'))
+            : null;
 
         return view('shop.products.index', [
-            'title' => $term !== '' ? "Resultados para “{$term}”" : 'Todos los productos',
+            'title' => match (true) {
+                $term !== '' => "Resultados para “{$term}”",
+                $category !== null => $category->name,
+                default => 'Todos los productos',
+            },
             'eyebrow' => $term !== '' ? 'Búsqueda' : 'Catálogo',
-            'products' => self::sorted($products, $request->query('orden'))->paginate(24)->withQueryString(),
-            'category' => null,
+            ...self::listing($request, $category),
         ]);
+    }
+
+    /**
+     * Arma el listado filtrado y ordenado. Lo usan el catálogo y las páginas de categoría
+     * (ahí la categoría viene de la URL y no se puede quitar).
+     *
+     * @return array{products: LengthAwarePaginator, category: ?Category, filters: array{q: string, desde: ?float, hasta: ?float, ofertas: bool}, filterCategories: Collection<int, Category>}
+     */
+    public static function listing(Request $request, ?Category $category): array
+    {
+        $filters = [
+            'q' => trim((string) $request->query('q')),
+            'desde' => self::priceFrom($request->query('desde')),
+            'hasta' => self::priceFrom($request->query('hasta')),
+            'ofertas' => $request->boolean('ofertas'),
+        ];
+
+        // Todo lo que coincide con los filtros salvo la categoría: de acá salen los contadores de cada una.
+        $matching = Product::availableInStore()
+            ->when($filters['q'] !== '', fn (Builder $query) => $query->whereLike('name', "%{$filters['q']}%"))
+            ->finalPriceBetween($filters['desde'], $filters['hasta'])
+            ->when($filters['ofertas'], fn (Builder $query) => $query->onSale());
+
+        $counts = $matching->clone()
+            ->groupBy('category_id')
+            ->selectRaw('category_id, count(*) as total')
+            ->pluck('total', 'category_id');
+
+        $products = $matching->clone()->when($category, fn (Builder $query) => $query->where('category_id', $category->id));
+
+        return [
+            'products' => self::sorted($products, $request->query('orden'))->paginate(24)->withQueryString(),
+            'category' => $category,
+            'filters' => $filters,
+            // Se ocultan las categorías sin resultados (salvo la elegida, para poder ver que está marcada).
+            'filterCategories' => Category::inStore()->ordered()->get()
+                ->each(fn (Category $item) => $item->setAttribute('matching_count', (int) ($counts[$item->id] ?? 0)))
+                ->filter(fn (Category $item) => $item->matching_count > 0 || $item->is($category))
+                ->values(),
+        ];
+    }
+
+    /**
+     * Precio escrito en el filtro: vacío o inválido = sin límite.
+     */
+    private static function priceFrom(mixed $value): ?float
+    {
+        return is_numeric($value) && $value >= 0 ? (float) $value : null;
     }
 
     /**
@@ -52,7 +108,7 @@ class ProductController extends Controller
         return view('shop.products.show', [
             'product' => $product->load('category'),
             'settings' => $settings,
-            'whatsappUrl' => $settings->whatsappUrl("¡Hola! Quiero comprar: {$product->name} (".shop_price($product->final_price).') '.route('shop.products.show', $product)),
+            'whatsappUrl' => $settings->productWhatsappUrl($product),
             'related' => Product::availableInStore()
                 ->whereKeyNot($product->id)
                 ->when($product->category_id, fn (Builder $query, int $id) => $query->where('category_id', $id))
@@ -68,8 +124,8 @@ class ProductController extends Controller
     public static function sorted(Builder $query, ?string $sort): Builder
     {
         return match ($sort) {
-            'price_asc' => $query->orderByRaw('sale_price * (1 + tax_rate / 100.0) asc'),
-            'price_desc' => $query->orderByRaw('sale_price * (1 + tax_rate / 100.0) desc'),
+            'price_asc' => $query->orderByRaw(Product::FINAL_PRICE_SQL.' asc'),
+            'price_desc' => $query->orderByRaw(Product::FINAL_PRICE_SQL.' desc'),
             'name' => $query->orderBy('name'),
             default => $query->latest(),
         };

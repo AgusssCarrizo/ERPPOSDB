@@ -121,4 +121,25 @@
     .shop-link {
         @apply text-[11px] font-semibold tracking-[0.2em] text-ink uppercase underline-offset-4 hover:underline;
     }
+
+    /*
+     * Grilla de tarjetas para secciones con pocos productos (Lo más buscado, Para combinar):
+     * 2 / 3 / 4 columnas, y si la última fila queda incompleta se centra en vez de dejar un hueco.
+     */
+    .shop-grid {
+        @apply flex flex-wrap justify-center gap-x-5 gap-y-10;
+    }
+
+    .shop-grid > * {
+        @apply w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-2.5rem)/3)] lg:w-[calc((100%-3.75rem)/4)];
+    }
+
+    /* Carrusel que se desliza pero sin la barra de scroll gris de Windows */
+    .no-scrollbar {
+        scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
 }

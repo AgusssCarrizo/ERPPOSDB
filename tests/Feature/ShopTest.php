@@ -55,13 +55,15 @@ class ShopTest extends TestCase
     {
         $withProducts = Category::factory()->create(['name' => 'Vajilla']);
         Category::factory()->create(['name' => 'Categoría vacía']);
-        $promo = $this->storeProduct(['category_id' => $withProducts->id, 'sale_price' => 1000, 'tax_rate' => 21, 'compare_price' => 1500]);
+        $promo = $this->storeProduct(['name' => 'Bandeja de madera', 'category_id' => $withProducts->id, 'sale_price' => 1000, 'tax_rate' => 21, 'compare_price' => 1500]);
         StoreSetting::current()->update(['promo_product_id' => $promo->id, 'promo_highlight' => 'Gourmet.']);
 
         $this->get(route('shop.home'))
             ->assertOk()
             ->assertViewHas('categories', fn ($categories) => $categories->pluck('id')->all() === [$withProducts->id])
             ->assertSee('Gourmet.')
+            // Qué producto cuesta ese precio queda escrito junto al precio.
+            ->assertSee('Bandeja de madera')
             ->assertSee('Precio especial')
             ->assertSee('$1.210')
             ->assertSee('$1.500');
@@ -106,6 +108,62 @@ class ShopTest extends TestCase
         $this->get(route('shop.products.index', ['q' => 'taza', 'orden' => 'price_asc']))
             ->assertOk()
             ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$expensive->id, $cheap->id]);
+    }
+
+    public function test_catalog_filters_by_category_final_price_and_offers(): void
+    {
+        $kitchen = Category::factory()->create(['name' => 'Cocina', 'slug' => 'cocina']);
+        $deco = Category::factory()->create(['name' => 'Deco', 'slug' => 'deco']);
+
+        // Precios finales con IVA: 1210, 2420 y 5000.
+        $cheapPan = $this->storeProduct(['category_id' => $kitchen->id, 'sale_price' => 1000, 'tax_rate' => 21]);
+        $pricyPan = $this->storeProduct(['category_id' => $kitchen->id, 'sale_price' => 2000, 'tax_rate' => 21, 'compare_price' => 3000]);
+        $this->storeProduct(['category_id' => $deco->id, 'sale_price' => 5000, 'tax_rate' => 0]);
+
+        $this->get(route('shop.products.index', ['categoria' => 'cocina']))
+            ->assertOk()
+            ->assertViewHas('title', 'Cocina')
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->sort()->values()->all() === [$cheapPan->id, $pricyPan->id]);
+
+        // El precio se filtra sobre el final con IVA (1000 + 21% = 1210 queda afuera de "desde 1500").
+        $this->get(route('shop.products.index', ['desde' => 1500, 'hasta' => 3000]))
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$pricyPan->id])
+            // Los contadores de categoría respetan el precio: Deco (5000) se oculta.
+            ->assertViewHas('filterCategories', fn ($categories) => $categories->pluck('matching_count', 'name')->all() === ['Cocina' => 1]);
+
+        $this->get(route('shop.products.index', ['ofertas' => 1]))
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$pricyPan->id]);
+
+        // Una categoría inexistente no rompe: muestra todo.
+        $this->get(route('shop.products.index', ['categoria' => 'no-existe', 'desde' => 'abc']))
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->count() === 3);
+    }
+
+    public function test_category_page_applies_the_same_filters(): void
+    {
+        $category = Category::factory()->create();
+        $cheap = $this->storeProduct(['category_id' => $category->id, 'sale_price' => 1000, 'tax_rate' => 0]);
+        $this->storeProduct(['category_id' => $category->id, 'sale_price' => 9000, 'tax_rate' => 0]);
+
+        $this->get(route('shop.categories.show', [$category, 'hasta' => 2000]))
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$cheap->id])
+            ->assertSee('Hasta $2.000');
+    }
+
+    public function test_uppercase_imported_names_are_humanized_in_the_store(): void
+    {
+        $product = $this->storeProduct(['name' => 'ESCOBILLA C/VASO ACERO NEGRO T/BAMBU', 'is_featured' => true]);
+
+        $this->assertSame('Escobilla con vaso acero negro t/bambu', $product->shop_name);
+        $this->assertSame('Canasto con tapa teca 3.7 lt.', Product::factory()->make(['name' => 'CANASTO C/TAPA TECA 3.7 Lt.'])->shop_name);
+        // Si tiene bastantes minúsculas lo escribió alguien a mano: se respeta.
+        $this->assertSame('Mate de calabaza c/bombilla', Product::factory()->make(['name' => 'Mate de calabaza c/bombilla'])->shop_name);
+
+        $this->get(route('shop.home'))
+            ->assertSee('Escobilla con vaso acero negro t/bambu')
+            ->assertDontSee('ESCOBILLA C/VASO');
     }
 
     public function test_product_page_shows_price_with_tax_and_whatsapp_link(): void

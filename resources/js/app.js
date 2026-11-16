@@ -726,5 +726,32 @@ Alpine.data('favoriteButton', (productId) => ({
     },
 }));
 
+/**
+ * Carrusel horizontal (categorías de la portada): flechas que aparecen solo si hay más
+ * para ver de ese lado. El deslizamiento con el dedo o la ruedita sigue funcionando igual.
+ */
+Alpine.data('carousel', () => ({
+    canPrev: false,
+    canNext: false,
+
+    init() {
+        this.update();
+        this.$refs.track.addEventListener('scroll', () => this.update(), { passive: true });
+        window.addEventListener('resize', () => this.update());
+    },
+
+    update() {
+        const track = this.$refs.track;
+        this.canPrev = track.scrollLeft > 4;
+        this.canNext = track.scrollLeft + track.clientWidth < track.scrollWidth - 4;
+    },
+
+    // Avanza casi una pantalla, dejando a la vista el último círculo como referencia.
+    scroll(direction) {
+        const track = this.$refs.track;
+        track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: 'smooth' });
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();

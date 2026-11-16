@@ -63,10 +63,11 @@ class StoreSetting extends Model
 
     /**
      * La única fila de configuración. Si todavía no existe, se crea con los valores del diseño.
+     * once(): se busca una sola vez por pedido aunque la usen el layout y cada tarjeta de producto.
      */
     public static function current(): self
     {
-        return static::query()->firstOrCreate([], self::DEFAULTS);
+        return once(fn () => static::query()->firstOrCreate([], self::DEFAULTS));
     }
 
     public function promoProduct(): BelongsTo
@@ -93,6 +94,14 @@ class StoreSetting extends Model
         }
 
         return 'https://wa.me/'.$number.($message ? '?text='.rawurlencode($message) : '');
+    }
+
+    /**
+     * Chat con el mensaje de compra prearmado: nombre, precio final y link a la ficha.
+     */
+    public function productWhatsappUrl(Product $product): ?string
+    {
+        return $this->whatsappUrl("¡Hola! Quiero comprar: {$product->shop_name} (".shop_price($product->final_price).') '.route('shop.products.show', $product));
     }
 
     public function instagramUrl(): ?string

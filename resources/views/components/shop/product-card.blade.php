@@ -1,38 +1,60 @@
-{{-- Tarjeta de producto de la tienda: foto, corazón de favoritos, OFERTA, nombre y precio. --}}
+{{--
+    Tarjeta de producto de la tienda: foto, corazón de favoritos, OFERTA, nombre y precio.
+    Con el mouse encima de la foto aparece "Pedir por WhatsApp" (mensaje prearmado, sin pasar por la ficha).
+--}}
 @props(['product'])
 
-<article class="group relative">
-    <a href="{{ route('shop.products.show', $product) }}" class="block">
-        <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-white">
+@php
+    $whatsappUrl = \App\Models\StoreSetting::current()->productWhatsappUrl($product);
+@endphp
+
+<article class="group">
+    <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-white">
+        <a href="{{ route('shop.products.show', $product) }}" class="block size-full" tabindex="-1">
             @if ($product->image_url)
-                <img src="{{ $product->image_url }}" alt="{{ $product->name }}" loading="lazy"
+                <img src="{{ $product->image_url }}" alt="{{ $product->shop_name }}" loading="lazy"
                      class="size-full object-cover transition duration-500 group-hover:scale-105">
             @else
                 <span class="grid size-full place-items-center bg-sand-light">
                     <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-14 opacity-20">
                 </span>
             @endif
+        </a>
 
+        @if ($product->is_on_sale)
+            <span class="pointer-events-none absolute top-4 left-4 rounded-full bg-sand px-3 py-1 text-[10px] font-semibold tracking-[0.15em] text-white uppercase">Oferta</span>
+        @endif
+
+        {{-- Favoritos: quedan guardados en este navegador --}}
+        <button type="button" x-data="favoriteButton({{ $product->id }})" @click="toggle()"
+                class="absolute top-4 right-4 grid size-9 cursor-pointer place-items-center rounded-full bg-white/90 shadow-sm transition hover:scale-110"
+                :title="active ? 'Quitar de favoritos' : 'Agregar a favoritos'">
+            <x-icon name="heart" class="size-4" ::class="active ? 'fill-rose-500 text-rose-500' : 'text-ink'" />
+        </button>
+
+        {{--
+            Acción rápida. Solo con mouse: en el celular no existe el "hover" (Tailwind 4 lo aplica solo
+            en pantallas con puntero), así que ahí queda invisible y sin poder tocarse; se compra desde la ficha.
+        --}}
+        @if ($whatsappUrl)
+            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener"
+               class="pointer-events-none absolute inset-x-4 bottom-4 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-white/95 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-ink uppercase opacity-0 shadow-md transition group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 hover:bg-ink hover:text-white focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100">
+                <x-icon name="chat" class="size-4" />
+                Pedir por WhatsApp
+            </a>
+        @endif
+    </div>
+
+    <a href="{{ route('shop.products.show', $product) }}" class="mt-4 block text-center">
+        <h3 class="line-clamp-2 text-sm text-ink/80 group-hover:text-ink">{{ $product->shop_name }}</h3>
+        <p class="mt-1 flex items-baseline justify-center gap-2">
+            <span class="font-semibold">{{ shop_price($product->final_price) }}</span>
             @if ($product->is_on_sale)
-                <span class="absolute top-4 left-4 rounded-full bg-sand px-3 py-1 text-[10px] font-semibold tracking-[0.15em] text-white uppercase">Oferta</span>
+                <span class="text-xs text-ink/40 line-through">{{ shop_price($product->compare_price) }}</span>
             @endif
-        </div>
-
-        <div class="mt-4 text-center">
-            <h3 class="line-clamp-2 text-sm text-ink/80">{{ $product->name }}</h3>
-            <p class="mt-1 flex items-baseline justify-center gap-2">
-                <span class="font-semibold">{{ shop_price($product->final_price) }}</span>
-                @if ($product->is_on_sale)
-                    <span class="text-xs text-ink/40 line-through">{{ shop_price($product->compare_price) }}</span>
-                @endif
-            </p>
-        </div>
+        </p>
+        @if ($product->stock > 0 && $product->stock <= $product->min_stock)
+            <p class="mt-1 text-xs text-sand">¡Últimas unidades!</p>
+        @endif
     </a>
-
-    {{-- Favoritos: quedan guardados en este navegador --}}
-    <button type="button" x-data="favoriteButton({{ $product->id }})" @click="toggle()"
-            class="absolute top-4 right-4 grid size-9 cursor-pointer place-items-center rounded-full bg-white/90 shadow-sm transition hover:scale-110"
-            :title="active ? 'Quitar de favoritos' : 'Agregar a favoritos'">
-        <x-icon name="heart" class="size-4" ::class="active ? 'fill-rose-500 text-rose-500' : 'text-ink'" />
-    </button>
 </article>

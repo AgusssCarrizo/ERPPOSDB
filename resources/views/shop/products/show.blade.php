@@ -1,4 +1,4 @@
-<x-layouts.shop :title="$product->name" :description="$product->description">
+<x-layouts.shop :title="$product->shop_name" :description="$product->description">
     <section class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
         <nav class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tracking-[0.15em] text-ink/50 uppercase">
             <a href="{{ route('shop.home') }}" class="hover:text-ink">Inicio</a>
@@ -9,14 +9,14 @@
                 <a href="{{ route('shop.products.index') }}" class="hover:text-ink">Productos</a>
             @endif
             <x-icon name="chevron-right" class="size-3" />
-            <span class="truncate text-ink">{{ $product->name }}</span>
+            <span class="truncate tracking-normal text-ink normal-case">{{ $product->shop_name }}</span>
         </nav>
 
         <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
             {{-- Foto --}}
             <div class="relative aspect-square overflow-hidden rounded-[2rem] bg-white">
                 @if ($product->image_url)
-                    <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="size-full object-cover">
+                    <img src="{{ $product->image_url }}" alt="{{ $product->shop_name }}" class="size-full object-cover">
                 @else
                     <span class="grid size-full place-items-center bg-sand-light">
                         <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-24 opacity-20">
@@ -33,7 +33,7 @@
                 @if ($product->category)
                     <p class="shop-eyebrow">{{ $product->category->name }}</p>
                 @endif
-                <h1 class="mt-3 font-display text-4xl leading-tight sm:text-5xl">{{ $product->name }}</h1>
+                <h1 class="mt-3 font-display text-4xl leading-tight sm:text-5xl">{{ $product->shop_name }}</h1>
 
                 <div class="mt-6 flex items-baseline gap-3">
                     <span class="text-3xl font-semibold">{{ shop_price($product->final_price) }}</span>
@@ -93,7 +93,7 @@
             <p class="shop-eyebrow">Para combinar</p>
             <h2 class="mt-3 font-display text-4xl">También te puede <span class="italic">gustar</span></h2>
 
-            <div class="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4">
+            <div class="shop-grid mt-10">
                 @foreach ($related as $item)
                     <x-shop.product-card :product="$item" />
                 @endforeach

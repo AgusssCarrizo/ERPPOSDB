@@ -1,10 +1,38 @@
-{{-- Listado de la tienda: todos los productos, una búsqueda o una categoría ($category). --}}
+{{--
+    Listado de la tienda: catálogo completo, una búsqueda o una categoría ($category).
+    Filtros (columna izquierda; en el celular se abren con "Filtros"): categoría, precio y ofertas.
+    En la página de una categoría, elegir otra lleva a esa categoría; en el catálogo, se filtra con ?categoria=.
+--}}
+@php
+    $onCategoryPage = request()->routeIs('shop.categories.show');
+    $activeFilters = collect([
+        'q' => $filters['q'] !== '' ? "“{$filters['q']}”" : null,
+        'categoria' => ! $onCategoryPage && $category ? $category->name : null,
+        'desde' => $filters['desde'] !== null ? 'Desde '.shop_price($filters['desde']) : null,
+        'hasta' => $filters['hasta'] !== null ? 'Hasta '.shop_price($filters['hasta']) : null,
+        'ofertas' => $filters['ofertas'] ? 'Solo ofertas' : null,
+    ])->filter();
+
+    // Link a una categoría conservando el resto de los filtros (sin la página: se vuelve a la 1).
+    $categoryUrl = fn (?\App\Models\Category $item) => match (true) {
+        $onCategoryPage && $item !== null => route('shop.categories.show', [$item, ...request()->except('page', 'categoria')]),
+        $onCategoryPage => route('shop.products.index', request()->except('page', 'categoria')),
+        default => request()->fullUrlWithQuery(['categoria' => $item?->slug, 'page' => null]),
+    };
+@endphp
+
 <x-layouts.shop :title="$title">
-    <section class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8">
+    <section class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8" x-data="{ filtersOpen: false }">
         <nav class="flex items-center gap-1.5 text-[11px] font-medium tracking-[0.15em] text-ink/50 uppercase">
             <a href="{{ route('shop.home') }}" class="hover:text-ink">Inicio</a>
             <x-icon name="chevron-right" class="size-3" />
-            <span class="text-ink">{{ $category?->name ?? 'Productos' }}</span>
+            @if ($category)
+                <a href="{{ route('shop.products.index') }}" class="hover:text-ink">Productos</a>
+                <x-icon name="chevron-right" class="size-3" />
+                <span class="text-ink">{{ $category->name }}</span>
+            @else
+                <span class="text-ink">Productos</span>
+            @endif
         </nav>
 
         <div class="mt-6 flex flex-wrap items-end justify-between gap-4">
@@ -16,38 +44,129 @@
                 </p>
             </div>
 
-            <form method="GET" class="flex items-center gap-2 text-sm">
-                @if (request('q'))
-                    <input type="hidden" name="q" value="{{ request('q') }}">
-                @endif
-                <label for="orden" class="text-ink/50">Ordenar por</label>
-                <select id="orden" name="orden" onchange="this.form.submit()"
+            <div class="flex items-center gap-2 text-sm">
+                <button type="button" @click="filtersOpen = ! filtersOpen"
+                        class="flex cursor-pointer items-center gap-2 rounded-full border border-ink/10 bg-white px-4 py-2 lg:hidden">
+                    <x-icon name="adjustments" class="size-4" />
+                    Filtros
+                    @if ($activeFilters->isNotEmpty())
+                        <span class="grid size-5 place-items-center rounded-full bg-ink text-[10px] text-white">{{ $activeFilters->count() }}</span>
+                    @endif
+                </button>
+
+                {{-- Pertenece al formulario de filtros (form="filtros"): al ordenar se mantienen los filtros --}}
+                <label for="orden" class="hidden text-ink/50 sm:inline">Ordenar por</label>
+                <select id="orden" name="orden" form="filtros" onchange="this.form.submit()"
                         class="cursor-pointer rounded-full border border-ink/10 bg-white py-2 pr-8 pl-4 focus:border-sand focus:outline-none">
                     @foreach (\App\Http\Controllers\Shop\ProductController::SORTS as $value => $label)
                         <option value="{{ $value }}" @selected(request('orden', 'recent') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
-            </form>
+            </div>
         </div>
 
-        @if ($products->isEmpty())
-            <div class="mt-12 rounded-[2rem] bg-white px-6 py-20 text-center">
-                <p class="font-display text-2xl italic">No encontramos productos</p>
-                <p class="mt-2 text-sm text-ink/50">Probá con otra búsqueda o mirá todo el catálogo.</p>
-                <a href="{{ route('shop.products.index') }}" class="shop-btn mt-8">Ver todo</a>
-            </div>
-        @else
-            <div class="mt-10 grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
-                @foreach ($products as $product)
-                    <x-shop.product-card :product="$product" />
-                @endforeach
-            </div>
+        {{-- minmax(0, 1fr): sin eso la columna de productos no se achica y en el celular se sale de la pantalla --}}
+        <div class="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
+            {{-- Filtros --}}
+            <aside class="lg:block" :class="filtersOpen ? 'block' : 'hidden'">
+                <form id="filtros" method="GET" action="{{ request()->url() }}" class="space-y-8 rounded-3xl bg-white p-6 lg:sticky lg:top-28 lg:bg-transparent lg:p-0">
+                    @if ($filters['q'] !== '')
+                        <input type="hidden" name="q" value="{{ $filters['q'] }}">
+                    @endif
+                    @if (! $onCategoryPage && $category)
+                        <input type="hidden" name="categoria" value="{{ $category->slug }}">
+                    @endif
 
-            @if ($products->hasPages())
-                <div class="mt-14">
-                    {{ $products->links() }}
-                </div>
-            @endif
-        @endif
+                    @if ($filterCategories->isNotEmpty())
+                        <div>
+                            <h2 class="text-[11px] font-semibold tracking-[0.25em] uppercase">Categoría</h2>
+                            <ul class="mt-4 space-y-1 text-sm">
+                                <li>
+                                    <a href="{{ $categoryUrl(null) }}"
+                                       @class(['flex rounded-lg px-3 py-1.5 transition', 'bg-ink text-white' => ! $category, 'text-ink/70 hover:bg-sand-light hover:text-ink' => $category])>
+                                        Todas
+                                    </a>
+                                </li>
+                                @foreach ($filterCategories as $item)
+                                    <li>
+                                        <a href="{{ $categoryUrl($item) }}"
+                                           @class(['flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 transition', 'bg-ink text-white' => $item->is($category), 'text-ink/70 hover:bg-sand-light hover:text-ink' => ! $item->is($category)])>
+                                            <span class="truncate">{{ $item->name }}</span>
+                                            <span class="text-xs opacity-60">{{ $item->matching_count }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
+
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.25em] uppercase">Precio</h2>
+                        <div class="mt-4 flex items-center gap-2">
+                            <label class="sr-only" for="desde">Precio desde</label>
+                            <input id="desde" type="number" name="desde" min="0" step="1" inputmode="numeric" placeholder="Desde"
+                                   value="{{ $filters['desde'] !== null ? (int) $filters['desde'] : '' }}"
+                                   class="w-full min-w-0 rounded-full border border-ink/10 bg-white px-4 py-2 text-sm placeholder:text-ink/40 focus:border-sand focus:outline-none">
+                            <span class="text-ink/30">–</span>
+                            <label class="sr-only" for="hasta">Precio hasta</label>
+                            <input id="hasta" type="number" name="hasta" min="0" step="1" inputmode="numeric" placeholder="Hasta"
+                                   value="{{ $filters['hasta'] !== null ? (int) $filters['hasta'] : '' }}"
+                                   class="w-full min-w-0 rounded-full border border-ink/10 bg-white px-4 py-2 text-sm placeholder:text-ink/40 focus:border-sand focus:outline-none">
+                        </div>
+                        <button type="submit" class="shop-btn-outline mt-3 w-full cursor-pointer py-2.5">Aplicar precio</button>
+                    </div>
+
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.25em] uppercase">Promociones</h2>
+                        <label class="mt-4 flex cursor-pointer items-center gap-3 text-sm">
+                            <input type="checkbox" name="ofertas" value="1" @checked($filters['ofertas']) onchange="this.form.submit()"
+                                   class="size-4 cursor-pointer rounded accent-ink">
+                            Solo ofertas
+                        </label>
+                    </div>
+                </form>
+            </aside>
+
+            <div>
+                {{-- Filtros aplicados: cada uno se quita con su cruz --}}
+                @if ($activeFilters->isNotEmpty())
+                    <div class="mb-8 flex flex-wrap items-center gap-2">
+                        @foreach ($activeFilters as $key => $label)
+                            <a href="{{ request()->fullUrlWithoutQuery([$key, 'page']) }}" title="Quitar filtro"
+                               class="flex items-center gap-1.5 rounded-full bg-white py-1.5 pr-2.5 pl-4 text-xs ring-1 ring-ink/10 transition hover:ring-ink/30">
+                                {{ $label }}
+                                <x-icon name="x" class="size-3.5 text-ink/50" />
+                            </a>
+                        @endforeach
+                        <a href="{{ request()->url() }}" class="shop-link ml-2">Limpiar filtros</a>
+                    </div>
+                @endif
+
+                @if ($products->isEmpty())
+                    <div class="rounded-[2rem] bg-white px-6 py-20 text-center">
+                        <p class="font-display text-2xl italic">No encontramos productos</p>
+                        @if ($activeFilters->isNotEmpty())
+                            <p class="mt-2 text-sm text-ink/50">Probá sacando algún filtro.</p>
+                            <a href="{{ request()->url() }}" class="shop-btn mt-8">Limpiar filtros</a>
+                        @else
+                            <p class="mt-2 text-sm text-ink/50">Probá con otra búsqueda o mirá todo el catálogo.</p>
+                            <a href="{{ route('shop.products.index') }}" class="shop-btn mt-8">Ver todo</a>
+                        @endif
+                    </div>
+                @else
+                    <div class="grid grid-cols-2 gap-x-5 gap-y-10 md:grid-cols-3">
+                        @foreach ($products as $product)
+                            <x-shop.product-card :product="$product" />
+                        @endforeach
+                    </div>
+
+                    @if ($products->hasPages())
+                        <div class="mt-14">
+                            {{ $products->links() }}
+                        </div>
+                    @endif
+                @endif
+            </div>
+        </div>
     </section>
 </x-layouts.shop>

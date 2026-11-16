@@ -45,6 +45,21 @@ class Product extends Model
         '27' => '27%',
     ];
 
+    /**
+     * Precio final con IVA calculado en SQL (para filtrar y ordenar). Va 100.0 porque en SQLite
+     * 21 / 100 es división entera y da 0.
+     */
+    public const FINAL_PRICE_SQL = '(sale_price * (1 + tax_rate / 100.0))';
+
+    /**
+     * Abreviaturas de depósito que se escriben completas en la tienda: "C/VASO" -> "con vaso".
+     */
+    private const SHOP_ABBREVIATIONS = [
+        'c/' => 'con ',
+        's/' => 'sin ',
+        'p/' => 'para ',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -133,6 +148,27 @@ class Product extends Model
     }
 
     /**
+     * Ofertas: el precio "antes" (compare_price, final con IVA) es mayor al precio final actual.
+     */
+    #[Scope]
+    protected function onSale(Builder $query): void
+    {
+        $query->whereNotNull('compare_price')->whereRaw('compare_price > '.self::FINAL_PRICE_SQL);
+    }
+
+    /**
+     * Precio final (con IVA) entre dos valores. Cualquiera de los dos puede faltar.
+     * El CAST hace falta en SQLite: el valor llega como texto y un número nunca es >= que un texto.
+     */
+    #[Scope]
+    protected function finalPriceBetween(Builder $query, ?float $min, ?float $max): void
+    {
+        $query
+            ->when($min !== null, fn (Builder $query) => $query->whereRaw(self::FINAL_PRICE_SQL.' >= CAST(? AS DECIMAL(12, 2))', [$min]))
+            ->when($max !== null, fn (Builder $query) => $query->whereRaw(self::FINAL_PRICE_SQL.' <= CAST(? AS DECIMAL(12, 2))', [$max]));
+    }
+
+    /**
      * Aplica los filtros del listado (búsqueda, categoría, estado, stock, canal).
      */
     #[Scope]
@@ -162,6 +198,35 @@ class Product extends Model
     protected function finalPrice(): Attribute
     {
         return Attribute::get(fn () => round($this->sale_price * (1 + $this->tax_rate / 100), 2));
+    }
+
+    /**
+     * Nombre para la tienda. Los importados vienen en MAYÚSCULAS de sistema ("ESCOBILLA C/VASO ACERO"):
+     * se pasan a oración y se escriben las abreviaturas ("Escobilla con vaso acero"). Si el nombre
+     * tiene bastantes minúsculas, alguien lo escribió a mano y se respeta tal cual.
+     */
+    protected function shopName(): Attribute
+    {
+        return Attribute::get(function () {
+            $name = trim((string) $this->name);
+
+            // "Casi todo en mayúsculas" (80% de las letras) también cuenta: "CANASTO C/TAPA 3.7 Lt." es de sistema.
+            $letters = preg_replace('/\P{L}/u', '', $name);
+            $uppercase = preg_replace('/\P{Lu}/u', '', $name);
+
+            if ($letters === '' || mb_strlen($uppercase) / mb_strlen($letters) < 0.8) {
+                return $name;
+            }
+
+            $name = mb_strtolower($name);
+            $name = preg_replace_callback(
+                '~(?<![\p{L}\d])([csp])/\s*~u',
+                fn (array $match) => self::SHOP_ABBREVIATIONS[$match[1].'/'],
+                $name,
+            );
+
+            return mb_strtoupper(mb_substr($name, 0, 1)).mb_substr($name, 1);
+        });
     }
 
     /**

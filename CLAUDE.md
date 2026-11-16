@@ -38,7 +38,7 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 | Historia de Instagram 1080×1920 | `Services/ProductStoryImage.php` (GD) sobre `resources/story/base.png` |
 | Precio dentro del marco (historia y catálogo) | `Services/PriceTagRenderer.php` |
 | Catálogo PDF por secciones | `app/Catalog/` (`Section` interfaz, `SectionType` enum, `CatalogBuilder`, `CatalogImages`, `Sections/*`), vistas `resources/views/catalog/` |
-| Tienda online (pública, `/tienda`) | `Shop/HomeController`, `Shop/ProductController` (listado/búsqueda/ficha, `sorted()`), `Shop/CategoryController`; vistas `shop/`, layout `components/layouts/shop`, `x-shop.product-card`. Diseño: `helper/ecommerce-1.png` y `ecommerce-2.png` (Playfair + Jost, tokens `cream`/`sand`/`ink` en `app.css`, clases `shop-btn`, `shop-eyebrow`) |
+| Tienda online (pública, `/tienda`) | `Shop/HomeController`, `Shop/ProductController` (listado/búsqueda/ficha; `listing()` = filtros `?categoria= &desde= &hasta= &ofertas=1` + `sorted()`, compartido con categorías), `Shop/CategoryController`; nombre visible `Product::shop_name` (MAYÚSCULAS importadas → oración, `C/` → con); scopes `onSale()`, `finalPriceBetween()` sobre `Product::FINAL_PRICE_SQL`; vistas `shop/`, layout `components/layouts/shop`, `x-shop.product-card`. Diseño: `helper/ecommerce-1.png` y `ecommerce-2.png` (Playfair + Jost, tokens `cream`/`sand`/`ink` en `app.css`, clases `shop-btn`, `shop-eyebrow`) |
 | Configuración de la tienda (ERP → Tienda online) | `Erp/StoreSettingController`, `StoreSetting::current()` (una sola fila, `DEFAULTS` = textos del diseño): anuncio, portada, promoción, beneficios, contacto. Corazón ❤ del listado = `is_featured` (`Erp/ProductFeaturedController`, Alpine `featuredToggle`) |
 | Helpers globales | `app/helpers.php`: `money()`, `percent()`, `price_tag()`, `shop_price()` (`$12.500`) |
 | UI compartida | `components/layouts/app.blade.php` (menú; `route => null` = "Pronto"), `x-icon`, `x-form.field`, `x-stat-card`, `x-stock-badge`, `x-supplier-balance`; clases en `resources/css/app.css` (`btn-primary`, `form-input`, `card`, `toggle`…) |
@@ -87,7 +87,7 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 ```bash
 composer run dev                    # servidor + Vite
 php artisan migrate:fresh --seed    # base de ejemplo (borra todo, incluidos proveedores/compras cargados)
-php artisan test                    # 81 tests al 2026-10-29
+php artisan test                    # 86 tests al 2026-11-16
 vendor/bin/pint                     # estilo
 npm run build                       # assets
 ```
