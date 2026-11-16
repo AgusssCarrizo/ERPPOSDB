@@ -58,11 +58,35 @@
                     <p class="mt-8 text-sm leading-relaxed whitespace-pre-line text-ink/70">{{ $product->description }}</p>
                 @endif
 
-                <div class="mt-10 flex flex-wrap gap-3">
+                {{-- Con stock: cantidad + carrito. Agotado: solo consulta por WhatsApp. --}}
+                @if ($product->stock > 0)
+                    <form method="POST" action="{{ route('shop.cart.store') }}" x-data="addToCart" @submit.prevent="submit"
+                          class="mt-10 flex flex-wrap items-center gap-3">
+                        @csrf
+                        <input type="hidden" name="product_id" value="{{ $product->id }}">
+                        <div x-data="{ quantity: 1 }" class="flex items-center rounded-full border border-ink/20 bg-white">
+                            <button type="button" @click="quantity = Math.max(1, quantity - 1)" class="grid size-12 cursor-pointer place-items-center rounded-full hover:bg-sand-light" title="Menos">
+                                <x-icon name="minus" class="size-4" />
+                            </button>
+                            <label for="quantity" class="sr-only">Cantidad</label>
+                            <input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" x-model.number="quantity"
+                                   class="w-10 [appearance:textfield] bg-transparent text-center font-medium tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none">
+                            <button type="button" @click="quantity = Math.min({{ $product->stock }}, quantity + 1)" class="grid size-12 cursor-pointer place-items-center rounded-full hover:bg-sand-light" title="Más">
+                                <x-icon name="plus" class="size-4" />
+                            </button>
+                        </div>
+                        <button type="submit" :disabled="busy" class="shop-btn cursor-pointer disabled:opacity-60">
+                            <x-icon name="shopping-bag" class="size-4" />
+                            Agregar al carrito
+                        </button>
+                    </form>
+                @endif
+
+                <div class="mt-4 flex flex-wrap gap-3">
                     @if ($whatsappUrl)
-                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="shop-btn">
+                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" @class(['shop-btn' => $product->stock <= 0, 'shop-btn-outline' => $product->stock > 0])>
                             <x-icon name="chat" class="size-4" />
-                            {{ $product->stock > 0 ? 'Comprar por WhatsApp' : 'Consultar por WhatsApp' }}
+                            Consultar por WhatsApp
                         </a>
                     @endif
                     <button type="button" x-data="favoriteButton({{ $product->id }})" @click="toggle()" class="shop-btn-outline cursor-pointer">

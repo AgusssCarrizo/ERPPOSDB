@@ -1,12 +1,8 @@
 {{--
     Tarjeta de producto de la tienda: foto, corazón de favoritos, OFERTA, nombre y precio.
-    Con el mouse encima de la foto aparece "Pedir por WhatsApp" (mensaje prearmado, sin pasar por la ficha).
+    Con el mouse encima de la foto aparece "Agregar al carrito" (sin pasar por la ficha).
 --}}
 @props(['product'])
-
-@php
-    $whatsappUrl = \App\Models\StoreSetting::current()->productWhatsappUrl($product);
-@endphp
 
 <article class="group">
     <div class="relative aspect-[4/5] overflow-hidden rounded-3xl bg-white">
@@ -34,15 +30,18 @@
 
         {{--
             Acción rápida. Solo con mouse: en el celular no existe el "hover" (Tailwind 4 lo aplica solo
-            en pantallas con puntero), así que ahí queda invisible y sin poder tocarse; se compra desde la ficha.
+            en pantallas con puntero), así que ahí queda invisible y sin poder tocarse; se agrega desde la ficha.
         --}}
-        @if ($whatsappUrl)
-            <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener"
-               class="pointer-events-none absolute inset-x-4 bottom-4 flex translate-y-2 items-center justify-center gap-2 rounded-full bg-white/95 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-ink uppercase opacity-0 shadow-md transition group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 hover:bg-ink hover:text-white focus-visible:pointer-events-auto focus-visible:translate-y-0 focus-visible:opacity-100">
-                <x-icon name="chat" class="size-4" />
-                Pedir por WhatsApp
-            </a>
-        @endif
+        <form method="POST" action="{{ route('shop.cart.store') }}" x-data="addToCart" @submit.prevent="submit"
+              class="pointer-events-none absolute inset-x-4 bottom-4 translate-y-2 opacity-0 transition group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 focus-within:pointer-events-auto focus-within:translate-y-0 focus-within:opacity-100">
+            @csrf
+            <input type="hidden" name="product_id" value="{{ $product->id }}">
+            <button type="submit" :disabled="busy"
+                    class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-white/95 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-ink uppercase shadow-md transition hover:bg-ink hover:text-white disabled:opacity-60">
+                <x-icon name="shopping-bag" class="size-4" />
+                Agregar al carrito
+            </button>
+        </form>
     </div>
 
     <a href="{{ route('shop.products.show', $product) }}" class="mt-4 block text-center">

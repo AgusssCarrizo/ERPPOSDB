@@ -753,5 +753,58 @@ Alpine.data('carousel', () => ({
     },
 }));
 
+/**
+ * Carrito de la tienda: el número de la bolsa del encabezado y el aviso "Agregaste…".
+ * Arranca con la cantidad que manda el servidor en <body data-cart-count="…">.
+ */
+Alpine.store('cart', {
+    count: Number(document.body?.dataset.cartCount ?? 0),
+    message: null,
+    error: false,
+    timer: null,
+
+    notify(message, error = false) {
+        this.message = message;
+        this.error = error;
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => (this.message = null), 4000);
+    },
+});
+
+/**
+ * Botón "Agregar al carrito" (tarjetas y ficha). Manda el formulario con fetch para no
+ * recargar la página; si falla JavaScript, el formulario funciona igual de forma común.
+ */
+Alpine.data('addToCart', () => ({
+    busy: false,
+
+    async submit() {
+        if (this.busy) return;
+        this.busy = true;
+
+        try {
+            const response = await fetch(this.$root.action, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(this.$root),
+            });
+            // 419 = la sesión venció (la página estuvo abierta mucho tiempo).
+            if (response.status === 419) {
+                Alpine.store('cart').notify('La página estuvo abierta mucho tiempo. Recargala y probá de nuevo.', true);
+                return;
+            }
+
+            const data = await response.json();
+
+            if (data.count !== undefined) Alpine.store('cart').count = data.count;
+            Alpine.store('cart').notify(data.message ?? 'No se pudo agregar. Probá de nuevo.', !response.ok);
+        } catch {
+            Alpine.store('cart').notify('No se pudo agregar. Revisá tu conexión.', true);
+        } finally {
+            this.busy = false;
+        }
+    },
+}));
+
 window.Alpine = Alpine;
 Alpine.start();

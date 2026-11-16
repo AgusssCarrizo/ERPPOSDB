@@ -8,7 +8,8 @@ enum StockMovementType: string
     case Adjustment = 'adjustment';
     case Count = 'count';
     case Purchase = 'purchase';
-    case Sale = 'sale';         // lo va a generar el POS / la tienda online
+    case Sale = 'sale';           // venta del mostrador (POS)
+    case WebOrder = 'web_order';  // pedido de la tienda: resta al confirmarlo, vuelve si se cancela
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum StockMovementType: string
             self::Count => 'Conteo',
             self::Purchase => 'Compra',
             self::Sale => 'Venta',
+            self::WebOrder => 'Pedido web',
         };
     }
 
@@ -32,6 +34,7 @@ enum StockMovementType: string
             self::Count => 'bg-sky-50 text-sky-700 ring-sky-600/20',
             self::Purchase => 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
             self::Sale => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+            self::WebOrder => 'bg-violet-50 text-violet-700 ring-violet-600/20',
         };
     }
 }

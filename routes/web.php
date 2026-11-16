@@ -4,6 +4,8 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Erp\CatalogController;
 use App\Http\Controllers\Erp\CategoryController;
 use App\Http\Controllers\Erp\InventoryController;
+use App\Http\Controllers\Erp\OrderController;
+use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
 use App\Http\Controllers\Erp\ProductImportController;
@@ -81,6 +83,10 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     Route::get('catalogo', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('catalogo/pdf', [CatalogController::class, 'pdf'])->name('catalog.pdf');
 
+    Route::get('pedidos', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('pedidos/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('pedidos/{order}/estado', OrderStatusController::class)->name('orders.status');
+
     Route::get('tienda', [StoreSettingController::class, 'edit'])->name('store.edit');
     Route::put('tienda', [StoreSettingController::class, 'update'])->name('store.update');
 });
@@ -109,4 +115,13 @@ Route::prefix('tienda')->name('shop.')->group(function () {
     Route::get('productos', [Shop\ProductController::class, 'index'])->name('products.index');
     Route::get('producto/{product:slug}', [Shop\ProductController::class, 'show'])->name('products.show');
     Route::get('categoria/{category:slug}', Shop\CategoryController::class)->name('categories.show');
+
+    // Carrito (en la sesión del visitante) y pedido por WhatsApp
+    Route::get('carrito', [Shop\CartController::class, 'index'])->name('cart.index');
+    Route::post('carrito', [Shop\CartController::class, 'store'])->name('cart.store');
+    Route::patch('carrito/{product}', [Shop\CartController::class, 'update'])->name('cart.update');
+    Route::delete('carrito/{product}', [Shop\CartController::class, 'destroy'])->name('cart.destroy');
+    // Límite de pedidos por minuto: es un formulario público y no queremos que lo llenen de basura.
+    Route::post('pedido', [Shop\OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
+    Route::get('pedido/{order:token}', [Shop\OrderController::class, 'show'])->name('orders.show');
 });

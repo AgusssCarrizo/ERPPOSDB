@@ -16,7 +16,7 @@
     @fonts(['playfair-display', 'jost'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased">
+<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}">
 
     {{-- Barra de anuncios --}}
     @if ($store->announcement)
@@ -42,6 +42,12 @@
             </a>
 
             <nav class="flex items-center justify-end gap-1">
+                {{-- Carrito: el número sale del store de Alpine, así se actualiza sin recargar --}}
+                <a href="{{ route('shop.cart.index') }}" class="relative order-last grid size-10 place-items-center rounded-full transition hover:bg-white" title="Carrito">
+                    <x-icon name="shopping-bag" />
+                    <span x-data x-show="$store.cart.count > 0" x-text="$store.cart.count" @if ($cartCount === 0) style="display: none" @endif
+                          class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white tabular-nums">{{ $cartCount }}</span>
+                </a>
                 @if ($store->instagramUrl())
                     <a href="{{ $store->instagramUrl() }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full transition hover:bg-white" title="Instagram">
                         <x-icon name="instagram" />
@@ -68,6 +74,17 @@
     <main class="flex-1">
         {{ $slot }}
     </main>
+
+    {{-- Aviso al agregar al carrito (o un error). Sin JavaScript llega como mensaje de la sesión. --}}
+    <div x-data @if (session('cart_message')) x-init="$store.cart.notify(@js(session('cart_message')))" @endif
+         x-show="$store.cart.message" x-transition style="display: none"
+         class="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-2xl bg-ink px-5 py-4 text-sm text-white shadow-2xl">
+        <x-icon name="shopping-bag" class="size-5 shrink-0" ::class="$store.cart.error ? 'text-rose-300' : 'text-sand'" />
+        <p class="flex-1" x-text="$store.cart.message"></p>
+        @unless (request()->routeIs('shop.cart.index'))
+            <a href="{{ route('shop.cart.index') }}" x-show="! $store.cart.error" class="shrink-0 rounded-full bg-white px-4 py-2 text-[11px] font-semibold tracking-[0.12em] text-ink uppercase">Ver carrito</a>
+        @endunless
+    </div>
 
     {{-- Pie --}}
     <footer class="mt-20 bg-ink text-white/70">

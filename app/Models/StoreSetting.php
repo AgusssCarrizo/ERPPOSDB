@@ -97,11 +97,11 @@ class StoreSetting extends Model
     }
 
     /**
-     * Chat con el mensaje de compra prearmado: nombre, precio final y link a la ficha.
+     * Chat para consultar por un producto (la compra va por el carrito): nombre, precio final y link a la ficha.
      */
     public function productWhatsappUrl(Product $product): ?string
     {
-        return $this->whatsappUrl("¡Hola! Quiero comprar: {$product->shop_name} (".shop_price($product->final_price).') '.route('shop.products.show', $product));
+        return $this->whatsappUrl("¡Hola! Te consulto por: {$product->shop_name} (".shop_price($product->final_price).') '.route('shop.products.show', $product));
     }
 
     public function instagramUrl(): ?string

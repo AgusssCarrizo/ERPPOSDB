@@ -39,6 +39,7 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 | Precio dentro del marco (historia y catálogo) | `Services/PriceTagRenderer.php` |
 | Catálogo PDF por secciones | `app/Catalog/` (`Section` interfaz, `SectionType` enum, `CatalogBuilder`, `CatalogImages`, `Sections/*`), vistas `resources/views/catalog/` |
 | Tienda online (pública, `/tienda`) | `Shop/HomeController`, `Shop/ProductController` (listado/búsqueda/ficha; `listing()` = filtros `?categoria= &desde= &hasta= &ofertas=1` + `sorted()`, compartido con categorías), `Shop/CategoryController`; nombre visible `Product::shop_name` (MAYÚSCULAS importadas → oración, `C/` → con); scopes `onSale()`, `finalPriceBetween()` sobre `Product::FINAL_PRICE_SQL`; vistas `shop/`, layout `components/layouts/shop`, `x-shop.product-card`. Diseño: `helper/ecommerce-1.png` y `ecommerce-2.png` (Playfair + Jost, tokens `cream`/`sand`/`ink` en `app.css`, clases `shop-btn`, `shop-eyebrow`) |
+| Carrito + Pedidos (tienda → WhatsApp → ERP) | `Services/Cart` (sesión: `[product_id => cantidad]`, `lines()` relee precio/stock y corrige), `Shop/CartController` (fetch JSON o form), `Shop/OrderController` (crea pedido Pendiente, página pública por `token`, mensaje `Order::whatsappMessage()`), `Services/Ordering` (place / confirm / deliver / cancel), `Erp/OrderController`, `Erp/OrderStatusController`, `Enums/OrderStatus`. **El stock se descuenta a mano** con "Confirmar y descontar stock" (movimiento `WebOrder`); cancelar uno confirmado lo devuelve. Alpine `$store.cart`, `addToCart` |
 | Configuración de la tienda (ERP → Tienda online) | `Erp/StoreSettingController`, `StoreSetting::current()` (una sola fila, `DEFAULTS` = textos del diseño): anuncio, portada, promoción, beneficios, contacto. Corazón ❤ del listado = `is_featured` (`Erp/ProductFeaturedController`, Alpine `featuredToggle`) |
 | Helpers globales | `app/helpers.php`: `money()`, `percent()`, `price_tag()`, `shop_price()` (`$12.500`) |
 | UI compartida | `components/layouts/app.blade.php` (menú; `route => null` = "Pronto"), `x-icon`, `x-form.field`, `x-stat-card`, `x-stock-badge`, `x-supplier-balance`; clases en `resources/css/app.css` (`btn-primary`, `form-input`, `card`, `toggle`…) |
@@ -87,7 +88,7 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 ```bash
 composer run dev                    # servidor + Vite
 php artisan migrate:fresh --seed    # base de ejemplo (borra todo, incluidos proveedores/compras cargados)
-php artisan test                    # 86 tests al 2026-11-16
+php artisan test                    # 99 tests al 2026-11-16
 vendor/bin/pint                     # estilo
 npm run build                       # assets
 ```
@@ -96,7 +97,7 @@ npm run build                       # assets
 
 Hecho: Productos, Categorías, Inventario, Compras, Proveedores (con deuda), Historias de Instagram, Catálogo PDF, POS (vender + listado de ventas + ticket), Tienda online (portada, categorías, búsqueda, ficha con compra por WhatsApp) + su configuración en el ERP.
 Base real: 73 productos importados (Hudson, etc.) **sin categoría, sin foto y sin publicar** → la tienda arranca vacía hasta que se publiquen.
-Tienda pendiente: carrito + checkout → Pedidos en el ERP (decidir cobro: WhatsApp / Mercado Pago / transferencia, y envíos), páginas de políticas (envíos, cambios), newsletter, cuentas de clientes.
+Tienda pendiente: cobro con Mercado Pago (Checkout Pro) sobre los Pedidos ya existentes (falta decidir envíos: costo / retiro), páginas de políticas (envíos, cambios), newsletter, cuentas de clientes.
 Datos de prueba cargados a mano: producto 15 "Set de cubiertos x24" con foto demo, proveedor "Hudson SA" con compra C-000001 (precio pendiente de revisión). La categoría "Cocina" tiene como foto una historia vertical (se recorta mal en el catálogo; se le avisó).
 Ideas pendientes: anular compra, anular venta / devolución, Caja (apertura/cierre/arqueo), cobro integrado con Mercado Pago (QR/Point), recargo por cuotas, sección Descuentos del catálogo, Marcas, Clientes, varios usuarios/roles, Panel.
 

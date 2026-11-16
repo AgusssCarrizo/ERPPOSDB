@@ -21,7 +21,7 @@
         'E-commerce' => [
             ['label' => 'Catálogo PDF', 'icon' => 'book', 'route' => 'erp.catalog.index', 'active' => 'erp.catalog.*'],
             ['label' => 'Tienda online', 'icon' => 'storefront', 'route' => 'erp.store.edit', 'active' => 'erp.store.*'],
-            ['label' => 'Pedidos', 'icon' => 'shopping-bag', 'route' => null],
+            ['label' => 'Pedidos', 'icon' => 'shopping-bag', 'route' => 'erp.orders.index', 'active' => 'erp.orders.*', 'badge' => \App\Models\Order::where('status', \App\Enums\OrderStatus::Pending)->count()],
         ],
     ];
 @endphp
@@ -75,6 +75,10 @@
                                        ])>
                                         <x-icon :name="$item['icon']" />
                                         {{ $item['label'] }}
+                                        {{-- Ej.: pedidos pendientes de la tienda --}}
+                                        @if (! empty($item['badge']))
+                                            <span class="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-semibold text-zinc-900 tabular-nums">{{ $item['badge'] }}</span>
+                                        @endif
                                     </a>
                                 @else
                                     <span class="flex cursor-not-allowed items-center gap-3 rounded-md px-3 py-2 text-sm text-zinc-500" title="Próximamente">

@@ -166,7 +166,7 @@ class ShopTest extends TestCase
             ->assertDontSee('ESCOBILLA C/VASO');
     }
 
-    public function test_product_page_shows_price_with_tax_and_whatsapp_link(): void
+    public function test_product_page_shows_price_with_tax_cart_button_and_whatsapp_link(): void
     {
         $product = $this->storeProduct(['name' => 'Prensa francesa', 'sale_price' => 10000, 'tax_rate' => 21]);
 
@@ -175,7 +175,8 @@ class ShopTest extends TestCase
             ->assertSee('Prensa francesa')
             ->assertSee('$12.100')
             ->assertSee('https://wa.me/5493388458046?text=', false)
-            ->assertSee('Comprar por WhatsApp');
+            ->assertSee('Agregar al carrito')
+            ->assertSee('Consultar por WhatsApp');
     }
 
     public function test_out_of_stock_product_page_is_still_visible(): void
@@ -185,7 +186,8 @@ class ShopTest extends TestCase
         $this->get(route('shop.products.show', $product))
             ->assertOk()
             ->assertSee('Sin stock por ahora')
-            ->assertSee('Consultar por WhatsApp');
+            ->assertSee('Consultar por WhatsApp')
+            ->assertDontSee('Agregar al carrito');
     }
 
     public function test_unpublished_product_page_is_not_found(): void
