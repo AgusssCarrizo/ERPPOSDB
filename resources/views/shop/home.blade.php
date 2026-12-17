@@ -5,7 +5,7 @@
             @if ($settings->hero_image_url)
                 <img src="{{ $settings->hero_image_url }}" alt="" class="absolute inset-0 size-full object-cover">
                 {{-- Velo claro (a la izquierda; en el celular, entero) para que el texto se lea sobre cualquier foto --}}
-                <div class="absolute inset-0 bg-white/75 sm:bg-transparent sm:bg-gradient-to-r sm:from-white/90 sm:via-white/60 sm:to-transparent"></div>
+                <div class="absolute inset-0 bg-white/75 sm:bg-transparent sm:bg-linear-to-r sm:from-white/90 sm:via-white/60 sm:to-transparent"></div>
             @endif
 
             <div class="relative max-w-xl px-8 py-16 sm:px-14 sm:py-24">

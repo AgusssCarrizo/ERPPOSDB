@@ -24,6 +24,11 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    // Las PC con Windows 7 se quedaron en Chrome 109: sin esto, los colores de Tailwind (oklch) no se ven.
+    build: {
+        target: 'chrome109',
+        cssTarget: 'chrome109',
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],
