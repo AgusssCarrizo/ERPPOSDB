@@ -17,6 +17,8 @@ use App\Http\Controllers\Erp\PurchasePriceReviewController;
 use App\Http\Controllers\Erp\StoreSettingController;
 use App\Http\Controllers\Erp\SupplierController;
 use App\Http\Controllers\Erp\SupplierPaymentController;
+use App\Http\Controllers\Pos\CashController;
+use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\SaleController;
 use App\Http\Controllers\Shop;
@@ -103,6 +105,13 @@ Route::prefix('pos')->name('pos.')->middleware('auth')->group(function () {
     Route::post('ventas', [SaleController::class, 'store'])->name('sales.store');
     Route::get('ventas/{sale}', [SaleController::class, 'show'])->name('sales.show');
     Route::get('ventas/{sale}/ticket', [SaleController::class, 'ticket'])->name('sales.ticket');
+
+    // Caja: resumen del período + gastos
+    Route::get('caja', CashController::class)->name('cash.index');
+    Route::resource('caja/gastos', ExpenseController::class)
+        ->except(['index', 'show'])
+        ->parameters(['gastos' => 'expense'])
+        ->names('expenses');
 });
 
 /*

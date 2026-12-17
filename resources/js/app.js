@@ -183,11 +183,12 @@ Alpine.data('stockAdjust', ({ products, reasons, productId, mode, quantity, reas
  */
 let purchaseItemKey = 0;
 
-Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, errors }) => ({
+Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, paymentMethod, errors }) => ({
     products, // { id: { cost, stock } }
     items: items.map((item) => ({ ...item, key: purchaseItemKey++ })),
     taxAmount,
     paidNow,
+    paymentMethod, // con efectivo se puede marcar "Sale de la caja"
     errors, // errores de validación de Laravel, ej. { 'items.0.product_id': ['…'] }
 
     addItem() {

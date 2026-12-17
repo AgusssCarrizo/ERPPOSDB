@@ -21,6 +21,7 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 - **Proveedores**: cuenta corriente con deuda (compras suman, pagos restan). No se borra un proveedor con historia.
 - **Formato de precio en piezas de marketing** (historia, catálogo): `45,000` (coma de miles, sin $) → helper `price_tag()`. En la app: `money()` → `$ 1.234,56`.
 - **POS**: cobra en Efectivo, Débito, Crédito y Mercado Pago (solo se registra el medio; sin integración con la API de MP). Pago dividido hasta 4 partes; efectivo con "paga con" y vuelto. Precio = final con IVA, lo recalcula el servidor. Descuento por venta ($ o %). No se vende sin stock. Ticket no fiscal.
+- **Caja**: control de plata por período (no hay apertura/cierre ni bloquea el POS). Lee las ventas por medio de pago y resta los **gastos** cargados a mano. Ganancia final = ganancia de ventas (sin IVA − costo) − gastos. Los pagos a proveedores **no** bajan la ganancia (ya están como costo); los de efectivo marcados "Sale de la caja" (`from_register`) bajan el efectivo. La mercadería va por Compras, nunca como gasto.
 - **Tienda online**: lista productos **publicados + activos + con stock** de categorías activas (o sin categoría) → `Product::availableInStore()`. La ficha se ve aunque esté agotada (`publishedInStore()`). "Lo más buscado" = productos con ❤ (`is_featured`). OFERTA = `compare_price` (precio anterior, **final con IVA**) mayor al precio final. Todavía no hay carrito: se compra por WhatsApp (mensaje prearmado). Favoritos de los visitantes en localStorage.
 - **Catálogo PDF**: A4, solo productos **activos con stock** de categorías activas, **3 por página** (foto, nombre, precio con IVA). Cada categoría tiene **foto de portada obligatoria**. Dejar abierto "Agregar sección" para **Descuentos** (futuro).
 
@@ -35,6 +36,7 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 | Compras + revisión de precios | `Services/Purchasing.php`, `Erp/PurchaseController`, `Erp/PurchasePriceReviewController`, `PurchaseItem::suggestedPrice` |
 | Proveedores + pagos | `Erp/SupplierController` (cuenta corriente en `statement()`), `Erp/SupplierPaymentController`, `Supplier::withBalance()`, `Enums/PaymentMethod` |
 | POS (venta, cobro, ventas, ticket) | `Services/Selling.php`, `Pos/PosController` (pantalla), `Pos/SaleController` (store JSON, listado, detalle, ticket 80 mm), `Requests/Pos/SaleRequest`, `Enums/SalePaymentMethod`, modelos `Sale`/`SaleItem`/`SalePayment`, Alpine `posTerminal` |
+| Caja + gastos (`/pos/caja`) | `Services/CashReport.php` (todos los números), `Pos/CashController`, `Pos/ExpenseController`, `Models/Expense`, `Enums/ExpenseCategory`, vistas `pos/cash/` |
 | Historia de Instagram 1080×1920 | `Services/ProductStoryImage.php` (GD) sobre `resources/story/base.png` |
 | Precio dentro del marco (historia y catálogo) | `Services/PriceTagRenderer.php` |
 | Catálogo PDF por secciones | `app/Catalog/` (`Section` interfaz, `SectionType` enum, `CatalogBuilder`, `CatalogImages`, `Sections/*`), vistas `resources/views/catalog/` |
@@ -99,7 +101,7 @@ Hecho: Productos, Categorías, Inventario, Compras, Proveedores (con deuda), His
 Base real: 73 productos importados (Hudson, etc.) **sin categoría, sin foto y sin publicar** → la tienda arranca vacía hasta que se publiquen.
 Tienda pendiente: cobro con Mercado Pago (Checkout Pro) sobre los Pedidos ya existentes (falta decidir envíos: costo / retiro), páginas de políticas (envíos, cambios), newsletter, cuentas de clientes.
 Datos de prueba cargados a mano: producto 15 "Set de cubiertos x24" con foto demo, proveedor "Hudson SA" con compra C-000001 (precio pendiente de revisión). La categoría "Cocina" tiene como foto una historia vertical (se recorta mal en el catálogo; se le avisó).
-Ideas pendientes: anular compra, anular venta / devolución, Caja (apertura/cierre/arqueo), cobro integrado con Mercado Pago (QR/Point), recargo por cuotas, sección Descuentos del catálogo, Marcas, Clientes, varios usuarios/roles, Panel.
+Ideas pendientes: anular compra, anular venta / devolución, apertura/cierre/arqueo de caja, cobro integrado con Mercado Pago (QR/Point), recargo por cuotas, sección Descuentos del catálogo, Marcas, Clientes, varios usuarios/roles, Panel.
 
 <laravel-boost-guidelines>
 === foundation rules ===

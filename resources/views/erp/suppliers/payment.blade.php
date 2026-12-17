@@ -7,7 +7,7 @@
     </x-slot:breadcrumbs>
 
     <form method="POST" action="{{ route('erp.suppliers.payments.store', $supplier) }}" class="mx-auto max-w-xl"
-          x-data="{ amount: @js(old('amount', '')) }">
+          x-data="{ amount: @js(old('amount', '')), method: @js(old('method', 'cash')) }">
         @csrf
 
         <div class="mb-6 flex items-center gap-3">
@@ -38,7 +38,7 @@
                 </x-form.field>
 
                 <x-form.field label="Medio de pago" for="method" required>
-                    <select id="method" name="method" class="form-input" required>
+                    <select id="method" name="method" x-model="method" class="form-input" required>
                         @foreach ($methods as $method)
                             <option value="{{ $method->value }}" @selected(old('method') === $method->value)>{{ $method->label() }}</option>
                         @endforeach
@@ -48,6 +48,12 @@
                 <x-form.field label="Fecha" for="date" required>
                     <input type="date" id="date" name="date" value="{{ old('date', now()->toDateString()) }}" max="{{ now()->toDateString() }}" class="form-input" required>
                 </x-form.field>
+
+                {{-- Solo el efectivo puede salir de la caja --}}
+                <label class="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-2" x-show="method === 'cash'">
+                    <input type="checkbox" name="from_register" value="1" @checked(old('from_register')) class="size-4 rounded border-zinc-300 accent-indigo-600">
+                    Sale de la caja del local
+                </label>
 
                 <x-form.field label="Nota" for="note" hint="Ej: número de transferencia o de cheque." class="sm:col-span-2">
                     <input type="text" id="note" name="note" value="{{ old('note') }}" maxlength="255" class="form-input">

@@ -18,6 +18,7 @@
                   items: @js(array_values(old('items', [['product_id' => '', 'quantity' => 1, 'unit_cost' => '']]))),
                   taxAmount: @js(old('tax_amount', '')),
                   paidNow: @js(old('paid_now', '')),
+                  paymentMethod: @js(old('payment_method', 'cash')),
                   errors: @js($errors->getMessages()),
               })">
             @csrf
@@ -149,12 +150,17 @@
                                 </div>
                             </x-form.field>
                             <x-form.field label="Medio de pago" for="payment_method" x-show="paidNow > 0">
-                                <select id="payment_method" name="payment_method" class="form-input" :disabled="!(paidNow > 0)">
+                                <select id="payment_method" name="payment_method" x-model="paymentMethod" class="form-input" :disabled="!(paidNow > 0)">
                                     @foreach ($methods as $method)
                                         <option value="{{ $method->value }}" @selected(old('payment_method') === $method->value)>{{ $method->label() }}</option>
                                     @endforeach
                                 </select>
                             </x-form.field>
+                            {{-- Solo el efectivo puede salir de la caja --}}
+                            <label class="flex items-center gap-2 text-sm text-zinc-700" x-show="paidNow > 0 && paymentMethod === 'cash'">
+                                <input type="checkbox" name="from_register" value="1" @checked(old('from_register')) class="size-4 rounded border-zinc-300 accent-indigo-600">
+                                Sale de la caja del local
+                            </label>
                             <div class="flex justify-between text-sm">
                                 <span class="text-zinc-500">Queda debiendo</span>
                                 <span class="font-semibold tabular-nums" :class="debt > 0 ? 'text-rose-600' : 'text-emerald-600'" x-text="money(debt)"></span>

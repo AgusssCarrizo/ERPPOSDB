@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['supplier_id', 'purchase_id', 'date', 'amount', 'method', 'note'])]
+#[Fillable(['supplier_id', 'purchase_id', 'date', 'amount', 'method', 'note', 'from_register'])]
 class SupplierPayment extends Model
 {
     protected function casts(): array
@@ -16,6 +16,7 @@ class SupplierPayment extends Model
             'date' => 'date',
             'amount' => 'decimal:2',
             'method' => PaymentMethod::class,
+            'from_register' => 'boolean',
         ];
     }
 

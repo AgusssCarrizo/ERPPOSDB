@@ -36,6 +36,7 @@ class PurchaseRequest extends FormRequest
             'tax_amount' => ['nullable', 'numeric', 'min:0'],
             'paid_now' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => [Rule::requiredIf(fn () => (float) $this->input('paid_now') > 0), 'nullable', Rule::enum(PaymentMethod::class)],
+            'from_register' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
     }

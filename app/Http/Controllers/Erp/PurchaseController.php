@@ -57,7 +57,11 @@ class PurchaseController extends Controller
         $purchase = $purchasing->register(
             $request->safe()->only(['supplier_id', 'date', 'invoice_number', 'tax_amount', 'notes']),
             array_values($request->validated('items')),
-            $paidNow > 0 ? ['amount' => $paidNow, 'method' => $request->enum('payment_method', PaymentMethod::class)] : null,
+            $paidNow > 0 ? [
+                'amount' => $paidNow,
+                'method' => $request->enum('payment_method', PaymentMethod::class),
+                'from_register' => $request->boolean('from_register'),
+            ] : null,
         );
 
         return redirect()

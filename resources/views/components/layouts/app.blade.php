@@ -16,7 +16,7 @@
         'Punto de venta' => [
             ['label' => 'Vender', 'icon' => 'calculator', 'route' => 'pos.index'],
             ['label' => 'Ventas', 'icon' => 'receipt', 'route' => 'pos.sales.index', 'active' => 'pos.sales.*'],
-            ['label' => 'Caja', 'icon' => 'banknotes', 'route' => null],
+            ['label' => 'Caja', 'icon' => 'banknotes', 'route' => 'pos.cash.index', 'active' => ['pos.cash.*', 'pos.expenses.*']],
         ],
         'E-commerce' => [
             ['label' => 'Catálogo PDF', 'icon' => 'book', 'route' => 'erp.catalog.index', 'active' => 'erp.catalog.*'],

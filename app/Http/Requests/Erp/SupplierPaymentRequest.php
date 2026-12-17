@@ -29,6 +29,7 @@ class SupplierPaymentRequest extends FormRequest
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'date' => ['required', 'date', 'before_or_equal:today'],
             'note' => ['nullable', 'string', 'max:255'],
+            'from_register' => ['boolean'],
         ];
     }
 

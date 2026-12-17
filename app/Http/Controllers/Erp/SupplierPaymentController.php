@@ -29,6 +29,7 @@ class SupplierPaymentController extends Controller
             $request->enum('method', PaymentMethod::class),
             $request->validated('date'),
             $request->validated('note'),
+            $request->boolean('from_register'),
         );
 
         return redirect()
