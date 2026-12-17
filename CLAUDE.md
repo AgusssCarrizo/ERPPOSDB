@@ -75,6 +75,8 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 - Tinker desde PowerShell: escapar `$` con backtick.
 - **SQLite + división**: `tax_rate / 100` es división entera (da 0) → usar `100.0` en SQL crudo.
 - **`public/hot` viejo** (Vite que no se cerró bien) rompe `@fonts`/`@vite` y los tests ("Font alias not defined"): borrarlo junto con `public/fonts-manifest.dev.json`.
+- **Zona horaria** `America/Argentina/Buenos_Aires` (`config/app.php`, desde 2026-12-17). Lo cargado antes quedó guardado en UTC: 3 h adelantado.
+- **Windows 7 = Chrome 109**: `vite.config.js` compila CSS para `chrome109` (colores de Tailwind en hex; oklch recién en 111). Degradados con `bg-linear-to-*`, no `bg-gradient-to-*` (sin alternativa).
 - Fuentes por layout: ERP `@fonts('instrument-sans')`, tienda `@fonts(['playfair-display', 'jost'])` (definidas en `vite.config.js`).
 
 ## Producción (Render + Neon + R2)
