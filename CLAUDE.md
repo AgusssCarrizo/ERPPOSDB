@@ -37,6 +37,7 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 | Proveedores + pagos | `Erp/SupplierController` (cuenta corriente en `statement()`), `Erp/SupplierPaymentController`, `Supplier::withBalance()`, `Enums/PaymentMethod` |
 | POS (venta, cobro, ventas, ticket) | `Services/Selling.php`, `Pos/PosController` (pantalla), `Pos/SaleController` (store JSON, listado, detalle, ticket 80 mm), `Requests/Pos/SaleRequest`, `Enums/SalePaymentMethod`, modelos `Sale`/`SaleItem`/`SalePayment`, Alpine `posTerminal` |
 | Caja + gastos (`/pos/caja`) | `Services/CashReport.php` (todos los números), `Pos/CashController`, `Pos/ExpenseController`, `Models/Expense`, `Enums/ExpenseCategory`, vistas `pos/cash/` |
+| API para sistemas propios (`/api/v1/...`, JSON) | `routes/api.php`, middleware `CheckApiToken` (`Authorization: Bearer` = `API_TOKEN` del .env → `services.api.token`; vacío = 503), `Api/CashController` (`GET /api/v1/caja?from=&to=`: todo `CashReport` + ventas con pagos e ítems). Límite 60/min |
 | Historia de Instagram 1080×1920 | `Services/ProductStoryImage.php` (GD) sobre `resources/story/base.png` |
 | Precio dentro del marco (historia y catálogo) | `Services/PriceTagRenderer.php` |
 | Catálogo PDF por secciones | `app/Catalog/` (`Section` interfaz, `SectionType` enum, `CatalogBuilder`, `CatalogImages`, `Sections/*`), vistas `resources/views/catalog/` |

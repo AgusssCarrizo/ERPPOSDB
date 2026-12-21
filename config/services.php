@@ -14,6 +14,11 @@ return [
     |
     */
 
+    // Token para que otros sistemas propios lean la API (/api/v1/...). Vacío = API cerrada.
+    'api' => [
+        'token' => env('API_TOKEN'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

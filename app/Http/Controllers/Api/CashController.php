@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Expense;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SalePayment;
+use App\Models\SupplierPayment;
+use App\Services\CashReport;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Caja en JSON para otros sistemas: los mismos números de /pos/caja (salen de CashReport)
+ * más el detalle de las ventas del período.
+ *
+ * GET /api/v1/caja?from=2026-12-01&to=2026-12-21  (sin fechas: el mes en curso)
+ */
+class CashController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $dates = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        // Igual que la pantalla: sin fechas, el mes en curso; si vienen al revés, se acomodan.
+        $range = [$dates['from'] ?? today()->startOfMonth()->toDateString(), $dates['to'] ?? today()->toDateString()];
+        sort($range);
+
+        $report = new CashReport(...$range);
+
+        $sales = Sale::query()
+            ->with(['items.product', 'payments'])
+            ->filter(['from' => $report->from, 'to' => $report->to])
+            ->oldest()
+            ->get();
+
+        return response()->json([
+            'period' => ['from' => $report->from, 'to' => $report->to],
+            'summary' => [
+                'sales_count' => $report->salesCount,
+                'sold' => $report->sold,
+                'gross_profit' => $report->grossProfit,
+                'expenses' => $report->expensesTotal(),
+                'net_profit' => $report->netProfit(),
+            ],
+            'by_method' => $report->byMethod(),
+            'expenses_by_category' => $report->byCategory(),
+            'expenses' => $report->expenses->map(fn (Expense $expense) => [
+                'id' => $expense->id,
+                'date' => $expense->date->toDateString(),
+                'category' => $expense->category->value,
+                'category_label' => $expense->category->label(),
+                'description' => $expense->description,
+                'method' => $expense->method->value,
+                'method_label' => $expense->method->label(),
+                'amount' => (float) $expense->amount,
+            ]),
+            'supplier_payments' => $report->supplierPayments->map(fn (SupplierPayment $payment) => [
+                'id' => $payment->id,
+                'date' => $payment->date->toDateString(),
+                'supplier' => $payment->supplier->name,
+                'method' => $payment->method->value,
+                'method_label' => $payment->method->label(),
+                'amount' => (float) $payment->amount,
+                'note' => $payment->note,
+            ]),
+            'sales' => $sales->map(fn (Sale $sale) => [
+                'id' => $sale->id,
+                'number' => $sale->number,
+                'created_at' => $sale->created_at->toIso8601String(),
+                'subtotal' => (float) $sale->subtotal,
+                'discount' => (float) $sale->discount,
+                'total' => (float) $sale->total,
+                'profit' => $sale->profit,
+                'change' => $sale->change,
+                'notes' => $sale->notes,
+                'payments' => $sale->payments->map(fn (SalePayment $payment) => [
+                    'method' => $payment->method->value,
+                    'method_label' => $payment->method->label(),
+                    'amount' => (float) $payment->amount,
+                    'tendered' => $payment->tendered === null ? null : (float) $payment->tendered,
+                    'change' => $payment->change,
+                ]),
+                'items' => $sale->items->map(fn (SaleItem $item) => [
+                    'product_id' => $item->product_id,
+                    'product' => $item->product?->name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'tax_rate' => (float) $item->tax_rate,
+                    'unit_cost' => (float) $item->unit_cost,
+                    'subtotal' => (float) $item->subtotal,
+                ]),
+            ]),
+        ]);
+    }
+}
