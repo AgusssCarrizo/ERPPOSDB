@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\Storage;
 class StoreSetting extends Model
 {
     /**
+     * Nombre con el que los clientes ven la tienda (el del logo). El ERP y el POS siguen como Deco Bazar.
+     */
+    public const SHOP_NAME = 'Selah Casa & Deco';
+
+    /**
      * Valores con los que arranca la tienda (los del diseño). Se cambian desde ERP → Tienda online.
      */
     public const DEFAULTS = [

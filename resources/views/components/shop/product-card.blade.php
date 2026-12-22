@@ -12,7 +12,7 @@
                      class="size-full object-cover transition duration-500 group-hover:scale-105">
             @else
                 <span class="grid size-full place-items-center bg-sand-light">
-                    <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-14 opacity-20">
+                    <img src="{{ asset('images/logo-selah.png') }}" alt="" class="w-32 opacity-20">
                 </span>
             @endif
         </a>

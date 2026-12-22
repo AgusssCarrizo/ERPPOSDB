@@ -134,7 +134,7 @@
                             <img src="{{ $promoProduct->image_url }}" alt="{{ $promoProduct->shop_name }}" class="size-full object-cover">
                         @else
                             <span class="grid size-full place-items-center">
-                                <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-20 opacity-20">
+                                <img src="{{ asset('images/logo-selah.png') }}" alt="" class="w-40 opacity-20">
                             </span>
                         @endif
                     </div>

@@ -10,8 +10,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>{{ $title ? $title.' · ' : '' }}DecoBazar</title>
+    <title>{{ $title ? $title.' · ' : '' }}{{ $store::SHOP_NAME }}</title>
     <meta name="description" content="{{ $description ?? $store->about_text }}">
+
+    <link rel="icon" type="image/png" href="{{ asset('images/icono-selah.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/icono-selah.png') }}">
 
     @fonts(['playfair-display', 'jost'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -26,19 +29,18 @@
         </div>
     @endif
 
-    {{-- Encabezado: búsqueda · logo · redes --}}
+    {{-- Encabezado: búsqueda · logo · redes (en el celular, logo a la izquierda y redes a la derecha) --}}
     <header class="sticky top-0 z-30 border-b border-ink/5 bg-cream/90 backdrop-blur">
-        <div class="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div class="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-4 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-6 lg:px-8">
             <form action="{{ route('shop.products.index') }}" method="GET" class="relative hidden max-w-xs sm:block">
                 <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink/40" />
                 <input type="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando?"
                        class="w-full rounded-full border border-transparent bg-white/70 py-2.5 pr-4 pl-10 text-sm placeholder:text-ink/40 focus:border-sand focus:bg-white focus:outline-none">
             </form>
-            <span class="sm:hidden"></span>
 
-            <a href="{{ route('shop.home') }}" class="flex flex-col items-center" title="DecoBazar">
-                <img src="{{ asset('images/logo-decobazar.png') }}" alt="DecoBazar" class="size-10">
-                <span class="mt-0.5 text-[10px] font-semibold tracking-[0.35em] uppercase">Decobazar</span>
+            <a href="{{ route('shop.home') }}" title="{{ $store::SHOP_NAME }}">
+                {{-- Sin el renglón "bazar · blanquería · artesanías": a este tamaño no se lee (va completo en el pie) --}}
+                <img src="{{ asset('images/logo-selah.png') }}" alt="{{ $store::SHOP_NAME }}" width="800" height="349" class="h-auto w-32 sm:w-40">
             </a>
 
             <nav class="flex items-center justify-end gap-1">
@@ -91,11 +93,9 @@
         {{-- Cuatro columnas: marca · Tienda (categorías en dos columnas) · Ayuda · Contacto --}}
         <div class="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.1fr_1.4fr_1fr_1fr] lg:px-8">
             <div>
-                <a href="{{ route('shop.home') }}" class="flex items-center gap-3">
-                    <span class="grid size-11 place-items-center rounded-full bg-white">
-                        <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-7">
-                    </span>
-                    <span class="text-xs font-semibold tracking-[0.35em] text-white uppercase">Decobazar</span>
+                <a href="{{ route('shop.home') }}" class="inline-block" title="{{ $store::SHOP_NAME }}">
+                    {{-- El logo es oscuro: brightness-0 + invert lo pasa a blanco para el fondo negro --}}
+                    <img src="{{ asset('images/logo-selah-completo.png') }}" alt="{{ $store::SHOP_NAME }}" width="1000" height="530" class="h-auto w-56 brightness-0 invert">
                 </a>
                 @if ($store->about_text)
                     <p class="mt-5 max-w-xs text-sm leading-relaxed">{{ $store->about_text }}</p>
@@ -176,7 +176,7 @@
 
         <div class="border-t border-white/10">
             <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-[10px] font-semibold tracking-[0.2em] uppercase sm:flex-row sm:px-6 lg:px-8">
-                <p>© {{ now()->year }} Decobazar. Todos los derechos reservados.</p>
+                <p>© {{ now()->year }} {{ $store::SHOP_NAME }}. Todos los derechos reservados.</p>
                 <p class="flex items-center gap-1.5">Hecho con <x-icon name="heart" class="size-3.5 fill-rose-500 text-rose-500" /> para tu hogar</p>
             </div>
         </div>
