@@ -17,7 +17,7 @@
 
             <x-form.field label="URL en la tienda" for="slug" hint="Dejalo vacío para generarlo a partir del nombre.">
                 <div class="flex rounded-md shadow-xs">
-                    <span class="inline-flex items-center rounded-l-md border border-r-0 border-zinc-300 bg-zinc-50 px-2.5 text-xs text-zinc-500">/tienda/categoria/</span>
+                    <span class="inline-flex items-center rounded-l-md border border-r-0 border-zinc-300 bg-zinc-50 px-2.5 text-xs text-zinc-500">/categoria/</span>
                     <input type="text" id="slug" name="slug" value="{{ old('slug', $category->slug) }}" class="form-input rounded-l-none font-mono text-xs">
                 </div>
             </x-form.field>

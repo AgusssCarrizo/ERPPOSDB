@@ -17,7 +17,9 @@ services:
       - key: APP_KEY
         sync: false
       - key: APP_URL
-        sync: false           # https://decobazar.onrender.com (o el dominio propio)
+        sync: false           # https://erpposdb.onrender.com (ERP y POS)
+      - key: SHOP_DOMAIN
+        sync: false           # tiendaselah.com.ar (solo la tienda); cargarlo recién cuando el dominio ya funcione
       - key: APP_LOCALE
         value: es
       - key: APP_FAKER_LOCALE

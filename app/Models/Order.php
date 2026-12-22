@@ -30,7 +30,7 @@ class Order extends Model
     }
 
     /**
-     * Cada pedido nace con un token al azar para su página pública (/tienda/pedido/{token}).
+     * Cada pedido nace con un token al azar para su página pública (/pedido/{token}).
      */
     protected static function booted(): void
     {
