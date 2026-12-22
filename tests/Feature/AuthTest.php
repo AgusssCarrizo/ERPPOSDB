@@ -41,7 +41,7 @@ class AuthTest extends TestCase
 
     public function test_old_store_links_redirect_to_the_new_address(): void
     {
-        $this->get('/tienda')->assertMovedPermanently()->assertRedirect('/');
+        $this->get('/tienda')->assertMovedPermanently()->assertRedirect(url('/').'/');
         $this->get('/tienda/productos?categoria=cocina&ofertas=1')
             ->assertMovedPermanently()
             ->assertRedirect('/productos?categoria=cocina&ofertas=1');

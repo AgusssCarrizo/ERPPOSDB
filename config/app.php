@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Dominio propio de la tienda, sin https:// (ej. tiendaselah.com.ar). Vacío = tienda y ERP en la misma dirección.
+    'shop_domain' => env('SHOP_DOMAIN') ?: null,
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -27,6 +27,41 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
+| Tienda online (pública)
+| Con SHOP_DOMAIN (producción: tiendaselah.com.ar) atiende solo en ese dominio, y el ERP y el POS solo
+| en la dirección de Render (ver KeepErpOffShopDomain). Sin SHOP_DOMAIN (en la PC) conviven en la misma.
+| Va primero: así la portada de la tienda le gana a la "/" del ERP.
+|--------------------------------------------------------------------------
+*/
+Route::domain(config('app.shop_domain'))->name('shop.')->group(function () {
+    Route::get('/', Shop\HomeController::class)->name('home');
+    Route::get('productos', [Shop\ProductController::class, 'index'])->name('products.index');
+    Route::get('producto/{product:slug}', [Shop\ProductController::class, 'show'])->name('products.show');
+    Route::get('categoria/{category:slug}', Shop\CategoryController::class)->name('categories.show');
+
+    // Carrito (en la sesión del visitante) y pedido por WhatsApp
+    Route::get('carrito', [Shop\CartController::class, 'index'])->name('cart.index');
+    Route::post('carrito', [Shop\CartController::class, 'store'])->name('cart.store');
+    Route::patch('carrito/{product}', [Shop\CartController::class, 'update'])->name('cart.update');
+    Route::delete('carrito/{product}', [Shop\CartController::class, 'destroy'])->name('cart.destroy');
+    // Límite de pedidos por minuto: es un formulario público y no queremos que lo llenen de basura.
+    Route::post('pedido', [Shop\OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
+    Route::get('pedido/{order:token}', [Shop\OrderController::class, 'show'])->name('orders.show');
+});
+
+// La tienda antes vivía en /tienda: los links viejos (compartidos, pedidos por WhatsApp) llevan a la dirección nueva.
+Route::get('tienda/{path?}', LegacyShopRedirectController::class)->where('path', '.*')->name('shop.legacy');
+
+if (config('app.shop_domain')) {
+    // En la dirección de Render: "/" entra al ERP y los links de la tienda pasan a su dominio.
+    Route::redirect('/', '/erp');
+    Route::get('{path}', LegacyShopRedirectController::class)
+        ->where('path', 'productos|carrito|(producto|categoria|pedido)/[^/]+')
+        ->name('shop.moved');
+}
+
+/*
+|--------------------------------------------------------------------------
 | Ingreso (ERP y punto de venta). No hay registro: los usuarios se crean con `php artisan erp:usuario`.
 |--------------------------------------------------------------------------
 */
@@ -112,27 +147,3 @@ Route::prefix('pos')->name('pos.')->middleware('auth')->group(function () {
         ->parameters(['gastos' => 'expense'])
         ->names('expenses');
 });
-
-/*
-|--------------------------------------------------------------------------
-| Tienda online (pública): es la portada del dominio (tiendaselah.com.ar)
-|--------------------------------------------------------------------------
-*/
-Route::name('shop.')->group(function () {
-    Route::get('/', Shop\HomeController::class)->name('home');
-    Route::get('productos', [Shop\ProductController::class, 'index'])->name('products.index');
-    Route::get('producto/{product:slug}', [Shop\ProductController::class, 'show'])->name('products.show');
-    Route::get('categoria/{category:slug}', Shop\CategoryController::class)->name('categories.show');
-
-    // Carrito (en la sesión del visitante) y pedido por WhatsApp
-    Route::get('carrito', [Shop\CartController::class, 'index'])->name('cart.index');
-    Route::post('carrito', [Shop\CartController::class, 'store'])->name('cart.store');
-    Route::patch('carrito/{product}', [Shop\CartController::class, 'update'])->name('cart.update');
-    Route::delete('carrito/{product}', [Shop\CartController::class, 'destroy'])->name('cart.destroy');
-    // Límite de pedidos por minuto: es un formulario público y no queremos que lo llenen de basura.
-    Route::post('pedido', [Shop\OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
-    Route::get('pedido/{order:token}', [Shop\OrderController::class, 'show'])->name('orders.show');
-});
-
-// La tienda antes vivía en /tienda: los links viejos (compartidos, pedidos por WhatsApp) llevan a la dirección nueva.
-Route::get('tienda/{path?}', LegacyShopRedirectController::class)->where('path', '.*');
