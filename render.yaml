@@ -17,7 +17,7 @@ services:
       - key: APP_KEY
         sync: false
       - key: APP_URL
-        sync: false           # https://decobazar.onrender.com (o el dominio propio)
+        sync: false           # https://tiendaselah.com.ar
       - key: APP_LOCALE
         value: es
       - key: APP_FAKER_LOCALE

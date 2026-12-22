@@ -22,9 +22,8 @@ use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\SaleController;
 use App\Http\Controllers\Shop;
+use App\Http\Controllers\Shop\LegacyShopRedirectController;
 use Illuminate\Support\Facades\Route;
-
-Route::redirect('/', '/tienda');
 
 /*
 |--------------------------------------------------------------------------
@@ -116,10 +115,10 @@ Route::prefix('pos')->name('pos.')->middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| Tienda online (pública)
+| Tienda online (pública): es la portada del dominio (tiendaselah.com.ar)
 |--------------------------------------------------------------------------
 */
-Route::prefix('tienda')->name('shop.')->group(function () {
+Route::name('shop.')->group(function () {
     Route::get('/', Shop\HomeController::class)->name('home');
     Route::get('productos', [Shop\ProductController::class, 'index'])->name('products.index');
     Route::get('producto/{product:slug}', [Shop\ProductController::class, 'show'])->name('products.show');
@@ -134,3 +133,6 @@ Route::prefix('tienda')->name('shop.')->group(function () {
     Route::post('pedido', [Shop\OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
     Route::get('pedido/{order:token}', [Shop\OrderController::class, 'show'])->name('orders.show');
 });
+
+// La tienda antes vivía en /tienda: los links viejos (compartidos, pedidos por WhatsApp) llevan a la dirección nueva.
+Route::get('tienda/{path?}', LegacyShopRedirectController::class)->where('path', '.*');

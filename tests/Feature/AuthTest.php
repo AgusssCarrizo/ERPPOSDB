@@ -36,8 +36,19 @@ class AuthTest extends TestCase
 
     public function test_store_is_public(): void
     {
-        $this->get(route('shop.home'))->assertOk();
-        $this->get('/')->assertRedirect('/tienda');
+        $this->get('/')->assertOk();
+    }
+
+    public function test_old_store_links_redirect_to_the_new_address(): void
+    {
+        $this->get('/tienda')->assertMovedPermanently()->assertRedirect('/');
+        $this->get('/tienda/productos?categoria=cocina&ofertas=1')
+            ->assertMovedPermanently()
+            ->assertRedirect('/productos?categoria=cocina&ofertas=1');
+        $this->get('/tienda/pedido/abc123')->assertRedirect('/pedido/abc123');
+
+        // Nunca a otro sitio: "/tienda//otro.com" no puede terminar en "//otro.com".
+        $this->get('/tienda//otro.com')->assertRedirect('/otro.com');
     }
 
     public function test_user_can_log_in_and_out(): void
