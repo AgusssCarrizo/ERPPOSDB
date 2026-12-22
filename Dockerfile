@@ -38,6 +38,10 @@ RUN a2enmod rewrite headers \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php.ini "$PHP_INI_DIR/conf.d/zz-app.ini"
 
+# Dominio propio de la tienda: ahí se ve solo la tienda, y el ERP y el POS quedan en la dirección de Render.
+# Si se carga SHOP_DOMAIN en el panel de Render, gana ese valor.
+ENV SHOP_DOMAIN=tiendaselah.com.ar
+
 WORKDIR /var/www/html
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 COPY . .
