@@ -63,6 +63,7 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 - Título: **Playfair Display** marrón `#58351B`, mayúsculas con letter-spacing (historia: 46pt, tracking 0,13). Playfair tiene **números de estilo antiguo** → los dígitos van en **Bodoni Moda** (`Typography::title()` en el PDF, `titleFontFor()` en GD).
 - Precio: **Hind SemiBold** negro dentro del marco ornamental. Fondo blanco, ramitas beige, pie con logo DB + Instagram + WhatsApp.
 - Recortes en `resources/catalog/*.png` (ramitas, marco, pie, logo) y plantilla limpia `resources/story/base.png`. Fuentes OFL en `resources/fonts/` con sus licencias.
+- **Tienda online = marca "Selah Casa & Deco"** (`StoreSetting::SHOP_NAME`): `public/images/logo-selah.png` (encabezado y productos sin foto), `logo-selah-completo.png` (pie, con el renglón de rubros) e `icono-selah.png` (pestaña). ERP, POS, ticket, catálogo e historias siguen con Deco Bazar.
 - El logo disponible es chico (~80 px): pedir uno en alta si hace falta en grande.
 
 ## Trampas ya resueltas (no repetir)

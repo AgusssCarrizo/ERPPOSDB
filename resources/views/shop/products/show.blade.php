@@ -19,7 +19,7 @@
                     <img src="{{ $product->image_url }}" alt="{{ $product->shop_name }}" class="size-full object-cover">
                 @else
                     <span class="grid size-full place-items-center bg-sand-light">
-                        <img src="{{ asset('images/logo-decobazar.png') }}" alt="" class="size-24 opacity-20">
+                        <img src="{{ asset('images/logo-selah.png') }}" alt="" class="w-56 opacity-20">
                     </span>
                 @endif
 
