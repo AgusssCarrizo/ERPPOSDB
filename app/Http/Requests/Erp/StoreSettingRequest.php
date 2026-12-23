@@ -45,6 +45,9 @@ class StoreSettingRequest extends FormRequest
             'benefits.*.title' => ['required', 'string', 'max:40'],
             'benefits.*.text' => ['required', 'string', 'max:120'],
 
+            'shipping_policy' => ['nullable', 'string', 'max:2000'],
+            'returns_policy' => ['nullable', 'string', 'max:2000'],
+
             'about_text' => ['nullable', 'string', 'max:300'],
             'address' => ['nullable', 'string', 'max:120'],
             'instagram' => ['nullable', 'string', 'max:60', 'regex:/^@?[A-Za-z0-9._]+$/'],
@@ -84,6 +87,8 @@ class StoreSettingRequest extends FormRequest
             'promo_badge_text' => 'texto de la etiqueta',
             'benefits.*.title' => 'título del beneficio',
             'benefits.*.text' => 'texto del beneficio',
+            'shipping_policy' => 'envíos',
+            'returns_policy' => 'cambios',
             'about_text' => 'descripción',
             'address' => 'ubicación',
             'instagram' => 'Instagram',

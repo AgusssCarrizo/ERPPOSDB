@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\StoreSetting;
 use App\Services\Cart;
 use App\Services\Ordering;
+use App\Services\VisitTracker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -17,7 +18,7 @@ class OrderController extends Controller
      * Manda el carrito: crea el pedido (Pendiente, sin tocar el stock), vacía el carrito
      * y lleva a la página del pedido, donde está el botón para enviarlo por WhatsApp.
      */
-    public function store(OrderRequest $request, Cart $cart, Ordering $ordering): RedirectResponse
+    public function store(OrderRequest $request, Cart $cart, Ordering $ordering, VisitTracker $visits): RedirectResponse
     {
         $lines = $cart->lines();
 
@@ -27,6 +28,7 @@ class OrderController extends Controller
 
         $order = $ordering->place($lines, $request->validated());
         $cart->clear();
+        $visits->ordered($order);
 
         return to_route('shop.orders.show', $order);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\OrderPaymentMethod;
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 /**
  * Pedido de la tienda online. Se crea con App\Services\Ordering y cambia de estado solo por ahí.
  */
-#[Fillable(['token', 'status', 'customer_name', 'customer_phone', 'notes', 'total', 'confirmed_at'])]
+#[Fillable(['token', 'status', 'customer_name', 'customer_phone', 'notes', 'total', 'confirmed_at', 'payment_method', 'paid_on'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
@@ -26,6 +27,8 @@ class Order extends Model
             'status' => OrderStatus::class,
             'total' => 'decimal:2',
             'confirmed_at' => 'datetime',
+            'payment_method' => OrderPaymentMethod::class,
+            'paid_on' => 'date',
         ];
     }
 
@@ -51,6 +54,23 @@ class Order extends Model
     protected function number(): Attribute
     {
         return Attribute::get(fn () => 'P-'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT));
+    }
+
+    public function isPaid(): bool
+    {
+        return $this->paid_on !== null;
+    }
+
+    /**
+     * Ganancia bruta: lo cobrado sin IVA menos el costo (los dos se copian al confirmar el pedido).
+     */
+    protected function profit(): Attribute
+    {
+        return Attribute::get(fn () => round($this->items->sum(function (OrderItem $item) {
+            $netPrice = (float) $item->unit_price / (1 + (float) $item->tax_rate / 100);
+
+            return ($netPrice - (float) $item->unit_cost) * $item->quantity;
+        }), 2));
     }
 
     /**

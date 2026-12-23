@@ -19,7 +19,7 @@
     @fonts(['playfair-display', 'jost'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}">
+<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}" data-visit-url="{{ route('shop.visits.store', absolute: false) }}">
 
     {{-- Barra de anuncios --}}
     @if ($store->announcement)
@@ -135,6 +135,7 @@
             <div>
                 <h3 class="text-[11px] font-semibold tracking-[0.3em] text-sand uppercase">Ayuda</h3>
                 <ul class="mt-5 space-y-3 text-sm">
+                    <li><a href="{{ route('shop.policies') }}" class="font-medium text-white transition hover:text-sand">Envíos y cambios</a></li>
                     @foreach ($store->benefits as $index => $benefit)
                         <li class="flex gap-2">
                             <x-icon :name="\App\Models\StoreSetting::BENEFIT_ICONS[$index] ?? 'check'" class="mt-0.5 size-4 text-white" />
@@ -148,6 +149,11 @@
                         </li>
                     @endif
                 </ul>
+                {{-- Obligatorio y a la vista desde la portada (Resolución 424/2020): no sacarlo ni achicarlo --}}
+                <a href="{{ route('shop.withdrawals.create') }}"
+                   class="mt-6 inline-flex rounded-full border border-white/40 px-5 py-3 text-sm font-medium text-white transition hover:bg-white hover:text-ink">
+                    Botón de arrepentimiento
+                </a>
             </div>
 
             <div>

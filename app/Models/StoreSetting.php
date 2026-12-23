@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Storage;
     'hero_title', 'hero_highlight', 'hero_text', 'hero_button_label', 'hero_image_path',
     'promo_product_id', 'promo_eyebrow', 'promo_title', 'promo_highlight', 'promo_text',
     'promo_button_label', 'promo_badge_title', 'promo_badge_text',
-    'benefits', 'about_text', 'address', 'instagram', 'whatsapp',
+    'benefits', 'shipping_policy', 'returns_policy', 'about_text', 'address', 'instagram', 'whatsapp',
 ])]
 class StoreSetting extends Model
 {
@@ -43,6 +43,8 @@ class StoreSetting extends Model
             ['title' => 'Compra protegida', 'text' => 'Pagos 100% seguros con tarjetas, transferencia o QR.'],
             ['title' => 'Cambios fáciles', 'text' => 'Si no estás conforme, gestionamos tu cambio sin vueltas.'],
         ],
+        'shipping_policy' => "Enviamos a todo el país por Correo Argentino.\n\nEl envío es gratis en compras desde \$150.000. Si tu compra es menor, el envío corre por tu cuenta: te pasamos el costo por WhatsApp antes de cerrar el pedido.",
+        'returns_policy' => "Tenés 7 días desde que recibís el producto para pedir un cambio.\n\nEscribinos por WhatsApp con tu número de pedido y lo coordinamos.",
         'about_text' => 'Organización y bazar para tu hogar. Creamos espacios que inspiran bienestar y orden.',
         'address' => 'Int. Alvear, La Pampa, Argentina',
         'instagram' => 'decobazar.db',

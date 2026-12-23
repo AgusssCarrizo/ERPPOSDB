@@ -5,6 +5,7 @@
 
     @php
         $netProfit = $report->netProfit();
+        $operations = $report->salesCount + $report->webOrders->count();
         // money() pone el signo después del $; acá un negativo se lee mejor como "− $ 1.000,00".
         $signed = fn (float $amount) => ($amount < 0 ? '− ' : '').money(abs($amount));
     @endphp
@@ -12,7 +13,7 @@
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-semibold tracking-tight">Caja</h1>
-            <p class="mt-1 text-sm text-zinc-500">Lo que entró por ventas, lo que gastaste y cuánto te quedó de ganancia.</p>
+            <p class="mt-1 text-sm text-zinc-500">Lo que entró por el mostrador y la web, lo que gastaste y cuánto te quedó de ganancia.</p>
         </div>
         <a href="{{ route('pos.expenses.create') }}" class="btn-primary"><x-icon name="plus" class="size-4" /> Agregar gasto</a>
     </div>
@@ -40,13 +41,16 @@
 
     {{-- Resumen --}}
     <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <x-stat-card :label="'Vendido · '.$report->salesCount.' '.($report->salesCount === 1 ? 'venta' : 'ventas')" :value="money($report->sold)" icon="receipt" tone="indigo"
+        <x-stat-card :label="'Vendido · '.$operations.' '.($operations === 1 ? 'venta' : 'ventas')" :value="money($report->sold)" icon="receipt" tone="indigo"
                      :href="route('pos.sales.index', ['from' => $report->from, 'to' => $report->to])" />
         <x-stat-card label="Ganancia de las ventas" :value="$signed($report->grossProfit)" icon="tag" />
         <x-stat-card label="Gastos" :value="money($report->expensesTotal())" icon="minus" tone="amber" />
         <x-stat-card label="Ganancia final" :value="$signed($netProfit)" icon="banknotes" :tone="$netProfit < 0 ? 'rose' : 'emerald'" />
     </div>
     <p class="mt-2 text-xs text-zinc-500">
+        @if ($report->webOrders->isNotEmpty())
+            Vendido y ganancia incluyen {{ money($report->webSold()) }} de la tienda online ({{ $report->webOrders->count() }} {{ $report->webOrders->count() === 1 ? 'pedido cobrado' : 'pedidos cobrados' }}).
+        @endif
         Ganancia de las ventas: lo vendido sin IVA menos el costo de los productos. Ganancia final: eso menos los gastos.
     </p>
 
@@ -149,6 +153,28 @@
             </div>
         @endif
     </section>
+
+    {{-- Pedidos de la tienda online cobrados en el período --}}
+    @if ($report->webOrders->isNotEmpty())
+        <section class="card mt-6 overflow-hidden">
+            <header class="card-header">
+                <h2 class="font-medium">Pedidos web cobrados</h2>
+                <p class="text-sm text-zinc-500">Cuentan el día que los cobraste. Se registran desde cada pedido.</p>
+            </header>
+            <ul class="divide-y divide-zinc-100 text-sm">
+                @foreach ($report->webOrders as $order)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <span class="text-zinc-600">
+                            <span class="tabular-nums">{{ $order->paid_on->format('d/m/Y') }}</span> ·
+                            <a href="{{ route('erp.orders.show', $order) }}" class="font-mono font-medium text-zinc-900 hover:text-indigo-600">{{ $order->number }}</a> ·
+                            {{ $order->customer_name }} · {{ $order->payment_method->label() }}
+                        </span>
+                        <span class="font-medium whitespace-nowrap tabular-nums">{{ money($order->total) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     {{-- Pagos a proveedores marcados como "Sale de la caja" --}}
     @if ($report->supplierPayments->isNotEmpty())

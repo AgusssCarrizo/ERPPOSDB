@@ -32,7 +32,7 @@
 
         {{-- Acciones según el estado --}}
         <div class="flex flex-wrap gap-2">
-            @if (in_array($order->status, [OrderStatus::Pending, OrderStatus::Confirmed], true))
+            @if (in_array($order->status, [OrderStatus::Pending, OrderStatus::Confirmed], true) && ! $order->isPaid())
                 <form method="POST" action="{{ route('erp.orders.status', $order) }}"
                       onsubmit="return confirm(@js($order->status->holdsStock() ? '¿Cancelar el pedido? El stock vuelve al inventario.' : '¿Cancelar el pedido?'))">
                     @csrf
@@ -116,7 +116,44 @@
             </div>
         </section>
 
-        <section class="card self-start">
+        <div class="space-y-6 self-start">
+        {{-- Cobro: recién cuando está cobrado suma en la Caja --}}
+        @if ($order->status->holdsStock())
+            <section class="card">
+                <header class="card-header"><h2 class="font-medium">Cobro</h2></header>
+                @if ($order->isPaid())
+                    <div class="p-5 text-sm">
+                        <p class="font-medium">{{ money($order->total) }} · {{ $order->payment_method->label() }}</p>
+                        <p class="mt-1 text-zinc-500">Cobrado el {{ $order->paid_on->format('d/m/Y') }}. Suma en la Caja de ese día.</p>
+                        <form method="POST" action="{{ route('erp.orders.payment.destroy', $order) }}" class="mt-4"
+                              onsubmit="return confirm('¿Quitar el cobro? El pedido deja de sumar en la Caja.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn-secondary cursor-pointer">Quitar el cobro</button>
+                        </form>
+                    </div>
+                @else
+                    <form method="POST" action="{{ route('erp.orders.payment.store', $order) }}" class="space-y-4 p-5">
+                        @csrf
+                        <x-form.field label="¿Cómo te pagó?" for="payment_method" required>
+                            <select id="payment_method" name="payment_method" class="form-input" required>
+                                <option value="">— Elegí —</option>
+                                @foreach (\App\Enums\OrderPaymentMethod::cases() as $method)
+                                    <option value="{{ $method->value }}" @selected(old('payment_method') === $method->value)>{{ $method->label() }}</option>
+                                @endforeach
+                            </select>
+                        </x-form.field>
+                        <x-form.field label="Fecha" for="paid_on" required>
+                            <input type="date" id="paid_on" name="paid_on" value="{{ old('paid_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" class="form-input" required>
+                        </x-form.field>
+                        <button type="submit" class="btn-primary w-full cursor-pointer"><x-icon name="banknotes" class="size-4" /> Registrar cobro de {{ money($order->total) }}</button>
+                        <p class="text-xs text-zinc-500">Son solo los productos. Si el envío lo pagaste vos, cargalo como gasto en la Caja.</p>
+                    </form>
+                @endif
+            </section>
+        @endif
+
+        <section class="card">
             <header class="card-header"><h2 class="font-medium">Cliente</h2></header>
             <dl class="space-y-3 p-5 text-sm">
                 <div>
@@ -141,5 +178,6 @@
                 </div>
             @endif
         </section>
+        </div>
     </div>
 </x-layouts.app>
