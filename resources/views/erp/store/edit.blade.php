@@ -168,6 +168,22 @@
             </div>
         </div>
 
+        {{-- Accesos a Blanquería y Bazar --}}
+        <div class="mt-10 mb-4">
+            <h2 class="text-lg font-semibold">Secciones de la portada</h2>
+            <p class="text-sm text-zinc-500">
+                Los dos accesos grandes. Qué va en cada una se elige en
+                <a href="{{ route('erp.categories.index') }}" class="text-indigo-600 hover:underline">cada categoría</a>.
+            </p>
+        </div>
+        <div class="grid gap-6 md:grid-cols-2">
+            @foreach (\App\Enums\StoreSection::cases() as $section)
+                <x-form.photo :name="$section->value.'_image'" :title="'Foto de '.$section->label()" :url="$settings->sectionImageUrl($section)"
+                              :uploaded="$settings->{$section->value.'_image_path'} !== null"
+                              hint="Horizontal. Si no subís ninguna, se usa la foto de una de sus categorías." />
+            @endforeach
+        </div>
+
         {{-- Página "Sobre nosotros" --}}
         <div class="mt-10 mb-4 flex flex-wrap items-end justify-between gap-4">
             <div>

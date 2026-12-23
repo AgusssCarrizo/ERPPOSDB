@@ -42,6 +42,7 @@ class ShopDomainTest extends TestCase
         $this->get(self::SHOP)->assertOk()->assertSee(self::SHOP.'/productos');
 
         $this->get(self::SHOP.'/nosotros')->assertOk();
+        $this->get(self::SHOP.'/blanqueria')->assertOk();
         $this->get(self::SHOP.'/preguntas-frecuentes')->assertOk();
 
         foreach (['/erp', '/erp/productos', '/pos', '/ingresar', '/api/v1/caja'] as $path) {
@@ -61,6 +62,7 @@ class ShopDomainTest extends TestCase
     {
         $this->get(self::ERP.'/tienda')->assertMovedPermanently()->assertRedirect(self::SHOP.'/');
         $this->get(self::ERP.'/tienda/productos?ofertas=1')->assertRedirect(self::SHOP.'/productos?ofertas=1');
+        $this->get(self::ERP.'/blanqueria')->assertRedirect(self::SHOP.'/blanqueria');
         $this->get(self::ERP.'/nosotros')->assertRedirect(self::SHOP.'/nosotros');
         $this->get(self::ERP.'/pedido/abc123')->assertRedirect(self::SHOP.'/pedido/abc123');
         $this->get(self::SHOP.'/tienda/carrito')->assertRedirect(self::SHOP.'/carrito');

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shop;
 
+use App\Enums\StoreSection;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -22,9 +23,16 @@ class HomeController extends Controller
             ? Product::availableInStore()->find($settings->promo_product_id)
             : null;
 
+        $categories = Category::inStore()->ordered()->get();
+
         return view('shop.home', [
             'settings' => $settings,
-            'categories' => Category::inStore()->ordered()->get(),
+            'categories' => $categories,
+            // Los dos accesos grandes. Una sección sin productos disponibles no se muestra.
+            'sections' => array_values(array_filter(
+                StoreSection::cases(),
+                fn (StoreSection $section) => $categories->contains('section', $section),
+            )),
             'featured' => Product::availableInStore()->where('is_featured', true)->latest('updated_at')->take(8)->get(),
             'promoProduct' => $promoProduct,
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StoreSection;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
     'promo_button_label', 'promo_badge_title', 'promo_badge_text',
     'benefits', 'about_text', 'address', 'instagram', 'whatsapp',
     'about_story', 'about_hero_image_path', 'about_story_image_path', 'about_curation_image_path',
+    'blanqueria_image_path', 'bazar_image_path',
 ])]
 class StoreSetting extends Model
 {
@@ -63,7 +65,7 @@ class StoreSetting extends Model
     /**
      * Fotos que se suben desde ERP → Tienda online (cada una se guarda en su columna {nombre}_path).
      */
-    public const IMAGES = ['hero_image', 'about_hero_image', 'about_story_image', 'about_curation_image'];
+    public const IMAGES = ['hero_image', 'about_hero_image', 'about_story_image', 'about_curation_image', 'blanqueria_image', 'bazar_image'];
 
     /**
      * Historia de "Sobre nosotros" mientras no se escriba otra. Una línea en blanco separa los párrafos.
@@ -117,6 +119,18 @@ class StoreSetting extends Model
     protected function aboutCurationImageUrl(): Attribute
     {
         return Attribute::get(fn () => $this->uploadedImageUrl('about_curation_image'));
+    }
+
+    /**
+     * Foto del acceso a una sección en la portada: la subida, o la de su primera categoría que tenga foto.
+     */
+    public function sectionImageUrl(StoreSection $section): ?string
+    {
+        $path = $this->{"{$section->value}_image_path"};
+
+        return $path
+            ? Storage::disk('public')->url($path)
+            : Category::inStore()->ordered()->where('section', $section)->whereNotNull('image_path')->first()?->image_url;
     }
 
     /**

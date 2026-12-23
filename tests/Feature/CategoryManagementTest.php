@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StoreSection;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,12 +48,14 @@ class CategoryManagementTest extends TestCase
             'name' => 'Cocina y Mesa',
             'position' => 3,
             'is_active' => '1',
+            'section' => 'blanqueria',
             'image' => UploadedFile::fake()->image('cocina.jpg', 800, 600),
         ])->assertRedirect(route('erp.categories.index'));
 
         $category = Category::firstWhere('name', 'Cocina y Mesa');
         $this->assertSame('cocina-y-mesa', $category->slug);
         $this->assertSame(3, $category->position);
+        $this->assertSame(StoreSection::Linens, $category->section);
         Storage::disk('public')->assertExists($category->image_path);
     }
 

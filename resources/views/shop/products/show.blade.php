@@ -3,6 +3,10 @@
         <nav class="flex flex-wrap items-center gap-1.5 text-[11px] font-medium tracking-[0.15em] text-ink/50 uppercase">
             <a href="{{ route('shop.home') }}" class="hover:text-ink">Inicio</a>
             <x-icon name="chevron-right" class="size-3" />
+            @if ($product->category?->section)
+                <a href="{{ route('shop.sections.show', $product->category->section) }}" class="hover:text-ink">{{ $product->category->section->label() }}</a>
+                <x-icon name="chevron-right" class="size-3" />
+            @endif
             @if ($product->category)
                 <a href="{{ route('shop.categories.show', $product->category) }}" class="hover:text-ink">{{ $product->category->name }}</a>
             @else

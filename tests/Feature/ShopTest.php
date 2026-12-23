@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StoreSection;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StoreSetting;
@@ -223,5 +224,42 @@ class ShopTest extends TestCase
             ->assertOk()
             ->assertSee('id="envios"', false)
             ->assertSee('Enviamos solo a La Pampa.');
+    }
+
+    public function test_sections_list_only_their_own_categories(): void
+    {
+        $sheets = Category::factory()->create(['name' => 'Ropa de cama', 'slug' => 'ropa-de-cama', 'section' => StoreSection::Linens]);
+        $mugs = Category::factory()->create(['name' => 'Mates', 'slug' => 'mates', 'section' => StoreSection::Bazaar]);
+        $clothes = Category::factory()->create(['name' => 'Indumentaria', 'section' => null]);
+        $sheet = $this->storeProduct(['category_id' => $sheets->id]);
+        $mug = $this->storeProduct(['category_id' => $mugs->id]);
+        $this->storeProduct(['category_id' => $clothes->id]);
+        $this->storeProduct(['category_id' => null]);
+
+        $this->get('/blanqueria')
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$sheet->id])
+            ->assertViewHas('filterCategories', fn ($categories) => $categories->pluck('id')->all() === [$sheets->id]);
+
+        $this->get('/bazar')->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$mug->id]);
+
+        // Una categoría de la otra sección se ignora en vez de mezclar productos.
+        $this->get('/blanqueria?categoria=mates')->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$sheet->id]);
+
+        // En "Todos los productos" sigue estando todo.
+        $this->get(route('shop.products.index'))->assertViewHas('products', fn ($products) => $products->total() === 4);
+    }
+
+    public function test_home_and_menu_show_only_sections_with_products(): void
+    {
+        $sheets = Category::factory()->create(['section' => StoreSection::Linens]);
+        Category::factory()->create(['section' => StoreSection::Bazaar]);
+        $this->storeProduct(['category_id' => $sheets->id]);
+
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertViewHas('sections', [StoreSection::Linens])
+            ->assertSee(route('shop.sections.show', StoreSection::Linens))
+            ->assertDontSee(route('shop.sections.show', StoreSection::Bazaar));
     }
 }

@@ -26,6 +26,33 @@
         </div>
     </section>
 
+    {{-- Accesos a Blanquería y Bazar --}}
+    @if ($sections !== [])
+        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            <div @class(['grid gap-4 sm:gap-6', 'sm:grid-cols-2' => count($sections) > 1])>
+                @foreach ($sections as $section)
+                    @php $sectionImage = $settings->sectionImageUrl($section); @endphp
+                    <a href="{{ route('shop.sections.show', $section) }}" class="group relative flex h-56 items-end overflow-hidden rounded-[2rem] bg-ink text-white sm:h-80">
+                        @if ($sectionImage)
+                            <img src="{{ $sectionImage }}" alt="" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
+                            {{-- Velo oscuro abajo: el texto blanco se lee sobre cualquier foto --}}
+                            <span class="absolute inset-0 bg-linear-to-t from-black/75 via-black/30 to-black/5"></span>
+                        @endif
+                        <span class="relative flex w-full items-end justify-between gap-4 p-6 sm:p-8">
+                            <span>
+                                <span class="block font-display text-3xl font-bold sm:text-4xl">{{ $section->label() }}</span>
+                                <span class="mt-2 block max-w-xs text-sm leading-snug text-white/85">{{ $section->description() }}</span>
+                            </span>
+                            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-white text-ink transition group-hover:bg-sand">
+                                <x-icon name="arrow-right" class="size-4" />
+                            </span>
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Categorías: carrusel sin barra de scroll, con flechas cuando no entran todas, y "Ver todo" al final --}}
     @if ($categories->isNotEmpty())
         <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">

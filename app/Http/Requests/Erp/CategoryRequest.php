@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Erp;
 
+use App\Enums\StoreSection;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,12 +33,14 @@ class CategoryRequest extends FormRequest
             'image' => [Rule::requiredIf(! $category), 'nullable', 'image', 'max:4096'],
             'position' => ['required', 'integer', 'min:0'],
             'is_active' => ['boolean'],
+            'section' => ['nullable', Rule::enum(StoreSection::class)],
         ];
     }
 
     public function messages(): array
     {
         return [
+            'enum' => 'Elegí una :attribute de la lista.',
             'required' => 'El campo :attribute es obligatorio.',
             'image.required' => 'Cargá una foto: se usa como portada de la categoría en el catálogo.',
             'unique' => 'Ya existe una categoría con ese :attribute.',
@@ -56,6 +59,7 @@ class CategoryRequest extends FormRequest
             'name' => 'nombre',
             'image' => 'foto',
             'position' => 'orden',
+            'section' => 'sección',
         ];
     }
 }

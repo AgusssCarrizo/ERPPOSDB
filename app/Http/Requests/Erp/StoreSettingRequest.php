@@ -23,7 +23,7 @@ class StoreSettingRequest extends FormRequest
      */
     public function rules(): array
     {
-        // Las cuatro fotos (portada y "Sobre nosotros") llevan las mismas reglas.
+        // Todas las fotos (portada, secciones y "Sobre nosotros") llevan las mismas reglas.
         $images = [];
         foreach (StoreSetting::IMAGES as $image) {
             $images[$image] = ['nullable', 'image', 'max:4096'];
@@ -95,6 +95,8 @@ class StoreSettingRequest extends FormRequest
             'benefits.*.text' => 'texto del beneficio',
             'about_text' => 'descripción',
             'about_story' => 'historia',
+            'blanqueria_image' => 'foto de Blanquería',
+            'bazar_image' => 'foto de Bazar',
             'about_hero_image' => 'foto principal',
             'about_story_image' => 'foto de la historia',
             'about_curation_image' => 'foto de la selección',

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StoreSection;
 use App\Models\Concerns\HasSlug;
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['parent_id', 'name', 'slug', 'image_path', 'position', 'is_active'])]
+#[Fillable(['parent_id', 'name', 'slug', 'image_path', 'position', 'is_active', 'section'])]
 class Category extends Model
 {
     /** @use HasFactory<CategoryFactory> */
@@ -25,6 +26,7 @@ class Category extends Model
         return [
             'position' => 'integer',
             'is_active' => 'boolean',
+            'section' => StoreSection::class,
         ];
     }
 

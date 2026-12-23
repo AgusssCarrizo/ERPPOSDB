@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.layouts.shop', function ($view) {
             $view->with([
                 'store' => StoreSetting::current(),
-                'menuCategories' => Category::inStore()->ordered()->get(['id', 'name', 'slug']),
+                'menuCategories' => Category::inStore()->ordered()->get(['id', 'name', 'slug', 'section']),
                 'cartCount' => app(Cart::class)->count(),
             ]);
         });

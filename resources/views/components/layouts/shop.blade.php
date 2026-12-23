@@ -34,9 +34,18 @@
         de las tres líneas y la búsqueda va debajo.
     --}}
     @php
+        // La sección que se está viendo: la de la página, la de la categoría o la del producto.
+        $route = request()->route();
+        $activeSection = $route?->parameter('section') ?? $route?->parameter('category')?->section ?? $route?->parameter('product')?->category?->section;
+
+        // Solo secciones con productos. Lo que no está en ninguna se ve en "Todos los productos".
+        $sections = array_filter(\App\Enums\StoreSection::cases(), fn ($section) => $menuCategories->contains('section', $section));
+        $otherCategories = $menuCategories->whereNull('section');
+
         $menu = [
             ['label' => 'Inicio', 'url' => route('shop.home'), 'active' => request()->routeIs('shop.home')],
-            ['label' => 'Productos', 'url' => route('shop.products.index'), 'active' => request()->routeIs('shop.products.*', 'shop.categories.*')],
+            ...array_map(fn ($section) => ['label' => $section->label(), 'url' => route('shop.sections.show', $section), 'active' => $activeSection === $section], $sections),
+            ...($sections === [] ? [['label' => 'Productos', 'url' => route('shop.products.index'), 'active' => request()->routeIs('shop.products.*')]] : []),
             ['label' => 'Sobre nosotros', 'url' => route('shop.about'), 'active' => request()->routeIs('shop.about')],
         ];
     @endphp
@@ -92,14 +101,24 @@
                     <li><a href="{{ $item['url'] }}" @class(['block py-2.5 font-display text-2xl', 'text-sand italic' => $item['active']])>{{ $item['label'] }}</a></li>
                 @endforeach
             </ul>
-            @if ($menuCategories->isNotEmpty())
-                <p class="mt-6 shop-eyebrow">Categorías</p>
-                <ul class="mt-3 columns-2 gap-6 text-sm">
-                    @foreach ($menuCategories as $category)
-                        <li class="break-inside-avoid"><a href="{{ route('shop.categories.show', $category) }}" class="block py-2">{{ $category->name }}</a></li>
-                    @endforeach
-                </ul>
-            @endif
+            <div class="mt-6 grid grid-cols-2 gap-6 text-sm">
+                @foreach ($sections as $section)
+                    <div>
+                        <p class="shop-eyebrow">{{ $section->label() }}</p>
+                        <ul class="mt-2">
+                            @foreach ($menuCategories->where('section', $section) as $category)
+                                <li><a href="{{ route('shop.categories.show', $category) }}" class="block py-2">{{ $category->name }}</a></li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endforeach
+            </div>
+            <ul class="mt-4 border-t border-ink/10 pt-3 text-sm">
+                @foreach ($otherCategories as $category)
+                    <li><a href="{{ route('shop.categories.show', $category) }}" class="block py-2">{{ $category->name }}</a></li>
+                @endforeach
+                <li><a href="{{ route('shop.products.index') }}" class="block py-2 font-semibold">Todos los productos</a></li>
+            </ul>
         </nav>
     </header>
 
@@ -149,18 +168,24 @@
                 <ul class="mt-5 space-y-3 text-sm">
                     <li><a href="{{ route('shop.products.index') }}" class="font-medium text-white transition hover:text-sand">Todos los productos</a></li>
                     <li><a href="{{ route('shop.products.index', ['ofertas' => 1]) }}" class="font-medium text-white transition hover:text-sand">Ofertas</a></li>
+                    @foreach ($otherCategories as $category)
+                        <li><a href="{{ route('shop.categories.show', $category) }}" class="transition hover:text-white">{{ $category->name }}</a></li>
+                    @endforeach
                     <li><a href="{{ route('shop.about') }}" class="font-medium text-white transition hover:text-sand">Sobre nosotros</a></li>
                 </ul>
-                {{-- Las categorías en dos columnas para que la lista no se haga eterna --}}
-                @if ($menuCategories->isNotEmpty())
-                    <ul class="mt-3 columns-2 gap-6 text-sm">
-                        @foreach ($menuCategories as $category)
-                            <li class="mb-3 break-inside-avoid">
-                                <a href="{{ route('shop.categories.show', $category) }}" class="transition hover:text-white">{{ $category->name }}</a>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
+                {{-- Las categorías, una columna por sección --}}
+                <div class="mt-6 grid grid-cols-2 gap-6 text-sm">
+                    @foreach ($sections as $section)
+                        <div>
+                            <a href="{{ route('shop.sections.show', $section) }}" class="font-medium text-white transition hover:text-sand">{{ $section->label() }}</a>
+                            <ul class="mt-3 space-y-3">
+                                @foreach ($menuCategories->where('section', $section) as $category)
+                                    <li><a href="{{ route('shop.categories.show', $category) }}" class="transition hover:text-white">{{ $category->name }}</a></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             <div>
