@@ -40,8 +40,8 @@ Laravel 13 · PHP 8.5 · SQLite (local) / Postgres en Neon (producción) · Blad
 | POS (venta, cobro, ventas, ticket) | `Services/Selling.php`, `Pos/PosController` (pantalla), `Pos/SaleController` (store JSON, listado, detalle, ticket 80 mm), `Requests/Pos/SaleRequest`, `Enums/SalePaymentMethod`, modelos `Sale`/`SaleItem`/`SalePayment`, Alpine `posTerminal` |
 | Caja + gastos (`/pos/caja`) | `Services/CashReport.php` (todos los números), `Pos/CashController`, `Pos/ExpenseController`, `Models/Expense`, `Enums/ExpenseCategory`, vistas `pos/cash/` |
 | API para sistemas propios (`/api/v1/...`, JSON) | `routes/api.php`, middleware `CheckApiToken` (`Authorization: Bearer` = `API_TOKEN` del .env → `services.api.token`; vacío = 503), `Api/CashController` (`GET /api/v1/caja?from=&to=`: todo `CashReport` + ventas con pagos e ítems). Límite 60/min |
-| Historia de Instagram 1080×1920 | `Services/ProductStoryImage.php` (GD) sobre `resources/story/base.png` |
-| Precio dentro del marco (historia y catálogo) | `Services/PriceTagRenderer.php` |
+| Historia de Instagram 1080×1920 | `Services/ProductStoryImage.php` (GD): diseño "Etiqueta" (tarjeta blanca + precio en etiqueta arena), imágenes en `resources/story/`; fondo de cocina para la sección Bazar y pared clara para el resto. Abajo queda libre para el sticker de enlace |
+| Precio dentro del marco (catálogo) | `Services/PriceTagRenderer.php` |
 | Catálogo PDF por secciones | `app/Catalog/` (`Section` interfaz, `SectionType` enum, `CatalogBuilder`, `CatalogImages`, `Sections/*`), vistas `resources/views/catalog/` |
 | Tienda online (pública, en la raíz `/`) | `Shop/HomeController`, `Shop/ProductController` (listado/búsqueda/ficha; `listing()` = filtros `?categoria= &desde= &hasta= &ofertas=1` + `sorted()`, compartido con categorías), `Shop/CategoryController`; nombre visible `Product::shop_name` (MAYÚSCULAS importadas → oración, `C/` → con); scopes `onSale()`, `finalPriceBetween()` sobre `Product::FINAL_PRICE_SQL`; vistas `shop/`, layout `components/layouts/shop`, `x-shop.product-card`. Páginas `Shop/AboutController` (`/nosotros`, historia y fotos desde el ERP) y `Shop/FaqController` (`/preguntas-frecuentes`, textos en `StoreSetting::faqs()`, también en la ficha). Diseño: UX Pilot, pantallas DecoBazar Home / Product Detail / About Us (Playfair + Plus Jakarta Sans, tokens `cream`/`shell`/`sand`/`ink` en `app.css`, clases `shop-btn`, `shop-eyebrow`) |
 | Carrito + Pedidos (tienda → WhatsApp → ERP) | `Services/Cart` (sesión: `[product_id => cantidad]`, `lines()` relee precio/stock y corrige), `Shop/CartController` (fetch JSON o form), `Shop/OrderController` (crea pedido Pendiente, página pública por `token`, mensaje `Order::whatsappMessage()`), `Services/Ordering` (place / confirm / deliver / cancel), `Erp/OrderController`, `Erp/OrderStatusController`, `Enums/OrderStatus`. **El stock se descuenta a mano** con "Confirmar y descontar stock" (movimiento `WebOrder`); cancelar uno confirmado lo devuelve. Alpine `$store.cart`, `addToCart` |
@@ -65,10 +65,10 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 
 ## Diseño de marca (de su plantilla de Canva `helper/canva.png`)
 
-- Título: **Playfair Display** marrón `#58351B`, mayúsculas con letter-spacing (historia: 46pt, tracking 0,13). Playfair tiene **números de estilo antiguo** → los dígitos van en **Bodoni Moda** (`Typography::title()` en el PDF, `titleFontFor()` en GD).
+- Título: **Playfair Display** marrón `#58351B`, mayúsculas con letter-spacing . Playfair tiene **números de estilo antiguo** → los dígitos van en **Bodoni Moda** (`Typography::title()` en el PDF).
 - Precio: **Hind SemiBold** negro dentro del marco ornamental. Fondo blanco, ramitas beige, pie con logo DB + Instagram + WhatsApp.
-- Recortes en `resources/catalog/*.png` (ramitas, marco, pie, logo) y plantilla limpia `resources/story/base.png`. Fuentes OFL en `resources/fonts/` con sus licencias.
-- **Tienda online = marca "Selah Casa & Deco"** (`StoreSetting::SHOP_NAME`): `public/images/logo-selah.png` (encabezado y productos sin foto), `logo-selah-completo.png` (pie, con el renglón de rubros) e `icono-selah.png` (pestaña). ERP, POS, ticket, catálogo e historias siguen con Deco Bazar.
+- Recortes en `resources/catalog/*.png` (ramitas, marco, pie, logo). Fuentes OFL en `resources/fonts/` con sus licencias.
+- **Tienda online = marca "Selah Casa & Deco"** (`StoreSetting::SHOP_NAME`): `public/images/logo-selah.png` (encabezado y productos sin foto), `logo-selah-completo.png` (pie, con el renglón de rubros) e `icono-selah.png` (pestaña). Las historias también (desde 2026-12-22). ERP, POS, ticket y catálogo siguen con Deco Bazar.
 - El logo disponible es chico (~80 px): pedir uno en alta si hace falta en grande.
 
 ## Trampas ya resueltas (no repetir)

@@ -2,67 +2,93 @@
 
 namespace App\Services;
 
+use App\Enums\StoreSection;
 use App\Models\Product;
 use GdImage;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Genera la historia de Instagram (1080x1920) de un producto a partir de la plantilla
- * resources/story/base.png (diseño de Canva sin título, foto ni precio).
+ * Genera la historia de Instagram (1080x1920) de un producto: una tarjeta blanca con la foto,
+ * el nombre y el logo de Selah sobre un fondo de ambiente, y el precio en una etiqueta colgante.
  *
- * Las posiciones están medidas en píxeles sobre la plantilla. Si cambia el diseño,
- * se reemplaza base.png y se ajustan estas constantes.
+ * Los fondos, la etiqueta y la sombra son imágenes de resources/story. La tarjeta se adapta al
+ * alto de la foto. Abajo queda libre para pegar el sticker de enlace de Instagram.
  */
 class ProductStoryImage
 {
-    private const TEMPLATE = 'story/base.png';
+    private const WIDTH = 1080;
 
     private const TITLE_FONT = 'fonts/PlayfairDisplay-Regular.ttf';
 
-    /** Playfair dibuja los números "chicos" (estilo antiguo); para los dígitos se usa Bodoni Moda. */
-    private const TITLE_DIGITS_FONT = 'fonts/BodoniModa.ttf';
+    private const PRICE_FONT = 'fonts/PlusJakartaSans-Bold.ttf';
 
-    private const TITLE_COLOR = [0x58, 0x35, 0x1B];
+    private const TEXT_COLOR = [0x46, 0x38, 0x2F];
 
-    /** Centro horizontal del diseño (el original está corrido unos px a la derecha). */
-    private const CENTER_X = 556;
+    /** La tarjeta se centra en esta franja: arriba y abajo Instagram tapa con sus botones. */
+    private const CARD_AREA = ['top' => 190, 'bottom' => 1520];
 
-    /** Zona del título: arriba, abajo y ancho máximo de cada línea. */
-    private const TITLE_TOP = 150;
+    private const CARD_X = 150;
 
-    private const TITLE_BOTTOM = 355;
+    private const CARD_WIDTH = 780;
+
+    private const CARD_PADDING = 45;
+
+    /** La foto entra completa en esta caja. Las muy apaisadas dejan aire para que entre la etiqueta. */
+    private const PHOTO_MAX = ['width' => 690, 'height' => 930];
+
+    private const PHOTO_MIN_HEIGHT = 560;
+
+    /** Alto de la parte de abajo de la tarjeta (nombre y logo). */
+    private const CAPTION_HEIGHT = 355;
 
     private const TITLE_MAX_WIDTH = 680;
 
-    private const TITLE_MAX_LINES = 3;
+    private const TITLE_MAX_LINES = 2;
 
-    private const TITLE_SIZE = 46;          // tamaño de fuente (pt) del diseño original
+    private const TITLE_SIZE = 43;          // pt
 
-    private const TITLE_MIN_SIZE = 34;      // si no entra, se achica hasta acá y después se corta con "…"
+    private const TITLE_MIN_SIZE = 30;      // si no entra, se achica hasta acá y después se corta con "…"
 
-    private const TITLE_TRACKING = 0.13;    // espaciado entre letras, en proporción del tamaño
+    private const TITLE_LINE_HEIGHT = 1.12;
 
-    private const TITLE_LINE_HEIGHT = 1.08;
+    private const LOGO_WIDTH = 210;
 
-    /** Caja donde va la foto del producto (se ajusta sin deformar). */
-    private const PHOTO_BOX = ['x' => 257, 'y' => 396, 'width' => 598, 'height' => 922];
+    /** Etiqueta: posición en la historia y, dentro de etiqueta.png, el centro del precio. */
+    private const TAG_X = 688;
 
-    /** Interior del marco del precio. */
-    private const PRICE_CENTER = ['centerX' => 734, 'centerY' => 1445];
+    private const TAG_PRICE_CENTER = ['x' => 213, 'y' => 317];
 
-    public function __construct(private readonly PriceTagRenderer $priceTag = new PriceTagRenderer) {}
+    private const TAG_ANGLE = -8;           // grados, la misma inclinación que etiqueta.png
+
+    private const PRICE_SIZE = 49;
+
+    private const PRICE_MAX_WIDTH = 240;
+
+    /** sombra.png está a media resolución y tiene este margen (en px reales) alrededor de la tarjeta. */
+    private const SHADOW_MARGIN = 100;
 
     /**
      * Devuelve la imagen como PNG (binario).
      */
     public function render(Product $product): string
     {
-        $image = imagecreatefrompng(resource_path(self::TEMPLATE));
+        $image = imagecreatefromjpeg(resource_path($this->backgroundFor($product)));
         imagealphablending($image, true);
 
-        $this->drawPhoto($image, $product);
-        $this->drawTitle($image, mb_strtoupper($product->name));
-        $this->priceTag->draw($image, $this->formatPrice($product->final_price), ...self::PRICE_CENTER);
+        $photo = $this->loadPhoto($product);
+        [$photoWidth, $photoHeight] = $this->photoSize($photo);
+        $photoAreaHeight = max($photoHeight, self::PHOTO_MIN_HEIGHT);
+
+        $cardHeight = self::CARD_PADDING + $photoAreaHeight + self::CAPTION_HEIGHT;
+        $cardTop = self::CARD_AREA['top'] + intdiv(self::CARD_AREA['bottom'] - self::CARD_AREA['top'] - $cardHeight, 2);
+        $photoTop = $cardTop + self::CARD_PADDING;
+        $captionTop = $photoTop + $photoAreaHeight;
+
+        $this->drawCard($image, $cardTop, $cardHeight);
+        $this->drawPhoto($image, $photo, $photoWidth, $photoHeight, $photoTop + intdiv($photoAreaHeight - $photoHeight, 2));
+        $this->drawTitle($image, $product->shop_name, $captionTop);
+        $this->drawLogo($image, self::WIDTH / 2, $captionTop + 220, self::LOGO_WIDTH);
+        $this->drawTag($image, $this->formatPrice($product->final_price), $captionTop);
 
         ob_start();
         imagepng($image, null, 6);
@@ -71,23 +97,74 @@ class ProductStoryImage
     }
 
     /**
-     * Precio con el mismo formato que el diseño: 45,000
+     * Precio con el mismo formato que el resto de las piezas: 45,000
      */
     public function formatPrice(float|string $price): string
     {
         return price_tag($price);
     }
 
-    private function drawTitle(GdImage $image, string $title): void
+    /**
+     * La cocina solo queda bien con cosas de bazar; el resto va sobre una pared clara, que sirve para todo.
+     */
+    public function backgroundFor(Product $product): string
     {
-        $color = $this->color($image, self::TITLE_COLOR);
+        return $product->category?->section === StoreSection::Bazaar
+            ? 'story/fondo-bazar.jpg'
+            : 'story/fondo-blanqueria.jpg';
+    }
 
-        // Busca el tamaño más grande con el que el título entra en las líneas disponibles.
+    private function drawCard(GdImage $image, int $top, int $height): void
+    {
+        $shadow = imagecreatefrompng(resource_path('story/sombra.png'));
+        $margin = self::SHADOW_MARGIN;
+
+        imagecopyresampled($image, $shadow, self::CARD_X - $margin, $top - $margin, 0, 0,
+            self::CARD_WIDTH + 2 * $margin, $height + 2 * $margin, imagesx($shadow), imagesy($shadow));
+
+        imagefilledrectangle($image, self::CARD_X, $top, self::CARD_X + self::CARD_WIDTH - 1, $top + $height - 1,
+            $this->color($image, [255, 255, 255]));
+    }
+
+    /**
+     * Tamaño con el que la foto entra completa en su caja, sin deformarse.
+     *
+     * @return array{int, int}
+     */
+    private function photoSize(?GdImage $photo): array
+    {
+        if (! $photo) {
+            return [self::PHOTO_MAX['width'], self::PHOTO_MAX['width']];
+        }
+
+        $scale = min(self::PHOTO_MAX['width'] / imagesx($photo), self::PHOTO_MAX['height'] / imagesy($photo));
+
+        return [(int) round(imagesx($photo) * $scale), (int) round(imagesy($photo) * $scale)];
+    }
+
+    private function drawPhoto(GdImage $image, ?GdImage $photo, int $width, int $height, int $y): void
+    {
+        $x = intdiv(self::WIDTH - $width, 2);
+
+        if ($photo) {
+            imagecopyresampled($image, $photo, $x, $y, 0, 0, $width, $height, imagesx($photo), imagesy($photo));
+
+            return;
+        }
+
+        // Sin foto: un recuadro crema con el texto, para que se note que falta.
+        imagefilledrectangle($image, $x, $y, $x + $width, $y + $height, $this->color($image, [0xF4, 0xED, 0xE2]));
+        $this->drawCentered($image, 'Sin imagen', 30, $y + $height / 2, [0xA8, 0x94, 0x80]);
+    }
+
+    private function drawTitle(GdImage $image, string $title, int $captionTop): void
+    {
+        // Busca el tamaño más grande con el que el nombre entra en las líneas disponibles.
         $size = self::TITLE_SIZE;
         $lines = $this->wrap($title, $size);
 
-        while ($size > self::TITLE_MIN_SIZE && ! $this->titleFits($lines, $size)) {
-            $size -= 2;
+        while ($size > self::TITLE_MIN_SIZE && count($lines) > self::TITLE_MAX_LINES) {
+            $size--;
             $lines = $this->wrap($title, $size);
         }
 
@@ -97,58 +174,59 @@ class ProductStoryImage
             $lines = [...array_slice($lines, 0, self::TITLE_MAX_LINES - 1), $this->ellipsize($rest, $size)];
         }
 
+        $lines = $this->balance($lines, $size);
+
         $lineHeight = $size * 4 / 3 * self::TITLE_LINE_HEIGHT;   // pt -> px
         $capHeight = $this->inkHeight('H', $size, resource_path(self::TITLE_FONT));
 
-        // Centra el bloque de líneas verticalmente dentro de la zona del título.
-        $blockHeight = $lineHeight * (count($lines) - 1) + $capHeight;
-        $baseline = self::TITLE_TOP + (self::TITLE_BOTTOM - self::TITLE_TOP - $blockHeight) / 2 + $capHeight;
+        // Centra el bloque de líneas en el espacio entre la foto y el logo.
+        $baseline = $captionTop + 122 + ($capHeight - $lineHeight * (count($lines) - 1)) / 2;
 
         foreach ($lines as $line) {
-            // Una palabra sola más ancha que la caja se achica solo en su línea.
+            // Una palabra sola más ancha que la tarjeta se achica solo en su línea.
             $lineSize = $size;
-            while ($lineSize > 12 && $this->trackedWidth($line, $lineSize) > self::TITLE_MAX_WIDTH) {
+            while ($lineSize > 12 && $this->textWidth($line, $lineSize, resource_path(self::TITLE_FONT)) > self::TITLE_MAX_WIDTH) {
                 $lineSize--;
             }
 
-            $x = self::CENTER_X - $this->trackedWidth($line, $lineSize) / 2;
-            $this->drawTracked($image, $line, $lineSize, $x, $baseline, $color);
+            $this->drawCentered($image, $line, $lineSize, $baseline, self::TEXT_COLOR);
             $baseline += $lineHeight;
         }
     }
 
-    private function drawPhoto(GdImage $image, Product $product): void
+    private function drawLogo(GdImage $image, float $centerX, float $top, int $width): void
     {
-        $box = self::PHOTO_BOX;
-        $photo = $this->loadPhoto($product);
+        $logo = imagecreatefrompng(public_path('images/logo-selah.png'));
+        $height = (int) round(imagesy($logo) * $width / imagesx($logo));
 
-        if (! $photo) {
-            $this->drawPlaceholder($image);
-
-            return;
-        }
-
-        // "contain": entra completa en la caja, centrada, sin deformarse.
-        $scale = min($box['width'] / imagesx($photo), $box['height'] / imagesy($photo));
-        $width = (int) round(imagesx($photo) * $scale);
-        $height = (int) round(imagesy($photo) * $scale);
-        $x = $box['x'] + intdiv($box['width'] - $width, 2);
-        $y = $box['y'] + intdiv($box['height'] - $height, 2);
-
-        imagecopyresampled($image, $photo, $x, $y, 0, 0, $width, $height, imagesx($photo), imagesy($photo));
+        imagecopyresampled($image, $logo, (int) round($centerX - $width / 2), (int) $top, 0, 0,
+            $width, $height, imagesx($logo), imagesy($logo));
     }
 
-    private function drawPlaceholder(GdImage $image): void
+    /**
+     * La etiqueta cuelga sobre la esquina de abajo de la foto, sin tapar el nombre.
+     */
+    private function drawTag(GdImage $image, string $price, int $captionTop): void
     {
-        $box = self::PHOTO_BOX;
-        $text = 'SIN IMAGEN';
+        $tag = imagecreatefrompng(resource_path('story/etiqueta.png'));
+        $top = $captionTop - 480;
 
-        imagefilledrectangle($image, $box['x'], $box['y'], $box['x'] + $box['width'], $box['y'] + $box['height'],
-            $this->color($image, [0xF5, 0xF1, 0xEC]));
+        imagecopy($image, $tag, self::TAG_X, $top, 0, 0, imagesx($tag), imagesy($tag));
 
-        $x = self::CENTER_X - $this->trackedWidth($text, 22) / 2;
-        $y = $box['y'] + $box['height'] / 2;
-        $this->drawTracked($image, $text, 22, $x, $y, $this->color($image, [0xB5, 0xA4, 0x95]));
+        $font = resource_path(self::PRICE_FONT);
+        $size = self::PRICE_SIZE;
+
+        while ($size > 20 && $this->textWidth($price, $size, $font) > self::PRICE_MAX_WIDTH) {
+            $size--;
+        }
+
+        // Centra la tinta del texto ya inclinado: la caja trae las 4 esquinas (x, y).
+        $box = imagettfbbox($size, self::TAG_ANGLE, $font, $price);
+        $x = self::TAG_X + self::TAG_PRICE_CENTER['x'] - ($box[0] + $box[2] + $box[4] + $box[6]) / 4;
+        $y = $top + self::TAG_PRICE_CENTER['y'] - ($box[1] + $box[3] + $box[5] + $box[7]) / 4;
+
+        imagettftext($image, $size, self::TAG_ANGLE, (int) round($x), (int) round($y),
+            $this->color($image, self::TEXT_COLOR), $font, $price);
     }
 
     private function loadPhoto(Product $product): ?GdImage
@@ -169,13 +247,14 @@ class ProductStoryImage
      */
     private function wrap(string $text, int $size): array
     {
+        $font = resource_path(self::TITLE_FONT);
         $lines = [];
         $current = '';
 
         foreach (preg_split('/\s+/', trim($text)) as $word) {
             $candidate = $current === '' ? $word : "{$current} {$word}";
 
-            if ($current !== '' && $this->trackedWidth($candidate, $size) > self::TITLE_MAX_WIDTH) {
+            if ($current !== '' && $this->textWidth($candidate, $size, $font) > self::TITLE_MAX_WIDTH) {
                 $lines[] = $current;
                 $current = $word;
             } else {
@@ -188,19 +267,33 @@ class ProductStoryImage
         return $lines;
     }
 
-    private function titleFits(array $lines, int $size): bool
+    /**
+     * Con dos líneas, elige el corte que las deja más parejas ("de 16 / piezas" queda feo).
+     *
+     * @param  list<string>  $lines
+     * @return list<string>
+     */
+    private function balance(array $lines, int $size): array
     {
-        if (count($lines) > self::TITLE_MAX_LINES) {
-            return false;
+        if (count($lines) !== 2) {
+            return $lines;
         }
 
-        foreach ($lines as $line) {
-            if ($this->trackedWidth($line, $size) > self::TITLE_MAX_WIDTH) {
-                return false;
+        $font = resource_path(self::TITLE_FONT);
+        $words = explode(' ', implode(' ', $lines));
+        $best = $lines;
+        $bestWidth = max(array_map(fn (string $line) => $this->textWidth($line, $size, $font), $lines));
+
+        for ($cut = 1; $cut < count($words); $cut++) {
+            $candidate = [implode(' ', array_slice($words, 0, $cut)), implode(' ', array_slice($words, $cut))];
+            $width = max(array_map(fn (string $line) => $this->textWidth($line, $size, $font), $candidate));
+
+            if ($width < $bestWidth) {
+                [$best, $bestWidth] = [$candidate, $width];
             }
         }
 
-        return true;
+        return $best;
     }
 
     /**
@@ -208,7 +301,9 @@ class ProductStoryImage
      */
     private function ellipsize(string $text, int $size): string
     {
-        while (mb_strlen($text) > 1 && $this->trackedWidth($text.'…', $size) > self::TITLE_MAX_WIDTH) {
+        $font = resource_path(self::TITLE_FONT);
+
+        while (mb_strlen($text) > 1 && $this->textWidth($text.'…', $size, $font) > self::TITLE_MAX_WIDTH) {
             $text = str_contains($text, ' ')
                 ? mb_substr($text, 0, mb_strrpos($text, ' '))
                 : mb_substr($text, 0, -1);
@@ -217,37 +312,15 @@ class ProductStoryImage
         return rtrim($text, ' ,.-').'…';
     }
 
-    private function drawTracked(GdImage $image, string $text, int $size, float $x, float $y, int $color): void
-    {
-        foreach (mb_str_split($text) as $char) {
-            imagettftext($image, $size, 0, (int) round($x), (int) round($y), $color, $this->titleFontFor($char), $char);
-            $x += $this->advance($char, $size) + $size * self::TITLE_TRACKING;
-        }
-    }
-
-    private function trackedWidth(string $text, int $size): float
-    {
-        $chars = mb_str_split($text);
-        $width = array_sum(array_map(fn ($char) => $this->advance($char, $size), $chars));
-
-        return $width + $size * self::TITLE_TRACKING * (count($chars) - 1);
-    }
-
     /**
-     * Ancho que ocupa un carácter (GD no expone el "advance", se aproxima con la caja de tinta).
+     * @param  array{int, int, int}  $rgb
      */
-    private function advance(string $char, int $size): float
+    private function drawCentered(GdImage $image, string $text, int $size, float $baseline, array $rgb): void
     {
-        if ($char === ' ') {
-            return $size * 0.35;
-        }
+        $font = resource_path(self::TITLE_FONT);
+        $x = (self::WIDTH - $this->textWidth($text, $size, $font)) / 2;
 
-        return $this->textWidth($char, $size, $this->titleFontFor($char)) + $size * 0.08;
-    }
-
-    private function titleFontFor(string $char): string
-    {
-        return resource_path(ctype_digit($char) ? self::TITLE_DIGITS_FONT : self::TITLE_FONT);
+        imagettftext($image, $size, 0, (int) round($x), (int) round($baseline), $this->color($image, $rgb), $font, $text);
     }
 
     private function textWidth(string $text, int $size, string $font): float
@@ -264,6 +337,9 @@ class ProductStoryImage
         return $box[1] - $box[7];
     }
 
+    /**
+     * @param  array{int, int, int}  $rgb
+     */
     private function color(GdImage $image, array $rgb): int
     {
         return imagecolorallocate($image, ...$rgb);

@@ -5,8 +5,8 @@ namespace App\Services;
 use GdImage;
 
 /**
- * Dibuja el precio centrado dentro del marco del diseño. Lo usan la historia de
- * Instagram (sobre su plantilla) y el catálogo PDF (como imagen suelta).
+ * Dibuja el precio centrado dentro del marco del diseño. Lo usa el
+ * catálogo PDF (como imagen suelta).
  *
  * Se dibuja con GD y no como texto del PDF porque dompdf ubica la línea base según
  * la "caja" completa de la fuente (Hind incluye escrituras indias muy altas) y los

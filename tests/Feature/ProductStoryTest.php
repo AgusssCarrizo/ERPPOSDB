@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StoreSection;
+use App\Models\Category;
 use App\Models\Product;
 use App\Services\ProductStoryImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,6 +47,17 @@ class ProductStoryTest extends TestCase
         ]);
 
         $this->get(route('erp.products.story', $product))->assertOk();
+    }
+
+    public function test_background_depends_on_the_store_section(): void
+    {
+        $story = new ProductStoryImage;
+        $bazaar = Category::factory()->create(['section' => StoreSection::Bazaar]);
+        $linens = Category::factory()->create(['section' => StoreSection::Linens]);
+
+        $this->assertSame('story/fondo-bazar.jpg', $story->backgroundFor(Product::factory()->for($bazaar)->create()));
+        $this->assertSame('story/fondo-blanqueria.jpg', $story->backgroundFor(Product::factory()->for($linens)->create()));
+        $this->assertSame('story/fondo-blanqueria.jpg', $story->backgroundFor(Product::factory()->create(['category_id' => null])));
     }
 
     public function test_price_uses_the_design_format(): void

@@ -50,7 +50,7 @@
                 <p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-zinc-700">{{ $product->description ?: 'Sin descripción.' }}</p>
             </section>
 
-            {{-- Historia de Instagram generada con la plantilla de resources/story/base.png --}}
+            {{-- Historia de Instagram generada con el diseño Etiqueta (ProductStoryImage) --}}
             @php $storyUrl = route('erp.products.story', ['product' => $product, 'v' => $product->updated_at?->timestamp]); @endphp
             <section class="card">
                 <header class="card-header flex items-center justify-between">
