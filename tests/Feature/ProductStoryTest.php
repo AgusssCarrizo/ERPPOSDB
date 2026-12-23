@@ -64,7 +64,7 @@ class ProductStoryTest extends TestCase
     {
         $story = new ProductStoryImage;
 
-        $this->assertSame('45,000', $story->formatPrice(45000));
-        $this->assertSame('1,250,000', $story->formatPrice('1249999.60'));
+        $this->assertSame('$45.000', $story->formatPrice(45000));
+        $this->assertSame('$1.250.000', $story->formatPrice('1249999.60'));
     }
 }

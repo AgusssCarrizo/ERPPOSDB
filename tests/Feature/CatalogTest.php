@@ -54,6 +54,16 @@ class CatalogTest extends TestCase
         );
     }
 
+    public function test_prices_have_peso_sign_and_dot_for_thousands(): void
+    {
+        $category = Category::factory()->create();
+        Product::factory()->create(['category_id' => $category->id, 'stock' => 3, 'is_active' => true, 'sale_price' => 45000, 'tax_rate' => 0]);
+
+        $sections = app(CatalogBuilder::class)->build('Catálogo', null, [$category->id]);
+
+        $this->assertSame('$45.000', $sections[1]->data()['pages'][0]->first()['price']);
+    }
+
     public function test_page_count_is_cover_plus_category_pages(): void
     {
         $category = Category::factory()->create();
