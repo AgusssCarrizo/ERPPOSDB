@@ -38,6 +38,7 @@
                             <th class="px-4 py-3">Fecha</th>
                             <th class="px-4 py-3">Cliente</th>
                             <th class="px-4 py-3">Estado</th>
+                            <th class="px-4 py-3">Cobro</th>
                             <th class="px-4 py-3 text-right">Unidades</th>
                             <th class="px-4 py-3 text-right">Total</th>
                         </tr>
@@ -55,6 +56,15 @@
                                 </td>
                                 <td class="px-4 py-3">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $order->status->badgeClasses() }}">{{ $order->status->label() }}</span>
+                                </td>
+                                <td class="px-4 py-3 whitespace-nowrap">
+                                    @if ($order->isPaid())
+                                        {{ $order->payment_method->label() }}
+                                    @elseif ($order->status->holdsStock())
+                                        <span class="font-medium text-amber-700">Sin cobrar</span>
+                                    @else
+                                        <span class="text-zinc-400">—</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 text-right tabular-nums">{{ (int) $order->units }}</td>
                                 <td class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($order->total) }}</td>

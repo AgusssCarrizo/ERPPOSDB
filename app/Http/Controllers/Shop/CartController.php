@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Shop;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Services\Cart;
+use App\Services\VisitTracker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class CartController extends Controller
      * "Agregar al carrito". Desde la tienda llega por fetch (JSON, sin recargar);
      * si el navegador no tiene JavaScript, es un formulario común y vuelve a la página.
      */
-    public function store(Request $request, Cart $cart): JsonResponse|RedirectResponse
+    public function store(Request $request, Cart $cart, VisitTracker $visits): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
@@ -47,6 +48,7 @@ class CartController extends Controller
 
         $previous = $cart->quantities()[$product->id] ?? 0;
         $quantity = $cart->add($product, (int) ($validated['quantity'] ?? 1));
+        $visits->addedToCart();
 
         $message = $quantity === $previous
             ? "Ya tenés en el carrito todas las unidades que quedan de {$product->shop_name}."

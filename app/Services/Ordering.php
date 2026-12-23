@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrderPaymentMethod;
 use App\Enums\OrderStatus;
 use App\Enums\StockMovementType;
 use App\Models\Order;
@@ -65,6 +66,8 @@ class Ordering
         DB::transaction(function () use ($order) {
             foreach ($order->items as $item) {
                 $this->moveStock($item, -$item->quantity, "Pedido {$order->number}");
+                // Se copian ahora, como en una venta: si después cambian, la ganancia de este pedido no.
+                $item->update(['tax_rate' => $item->product->tax_rate, 'unit_cost' => $item->product->cost_price]);
             }
 
             $order->update(['status' => OrderStatus::Confirmed, 'confirmed_at' => now()]);
@@ -89,6 +92,10 @@ class Ordering
     {
         $this->ensureStatus($order, [OrderStatus::Pending, OrderStatus::Confirmed], 'Un pedido entregado no se puede cancelar.');
 
+        if ($order->isPaid()) {
+            throw ValidationException::withMessages(['status' => 'Este pedido está cobrado. Si devolviste la plata, primero quitá el cobro y después cancelalo.']);
+        }
+
         DB::transaction(function () use ($order) {
             if ($order->status->holdsStock()) {
                 foreach ($order->items as $item) {
@@ -98,6 +105,28 @@ class Ordering
 
             $order->update(['status' => OrderStatus::Cancelled]);
         });
+    }
+
+    /**
+     * Registra que el pedido se cobró: desde ese momento cuenta en la Caja, en la fecha del cobro.
+     */
+    public function registerPayment(Order $order, OrderPaymentMethod $method, string $date): void
+    {
+        $this->ensureStatus($order, [OrderStatus::Confirmed, OrderStatus::Delivered], 'Primero confirmá el pedido (eso descuenta el stock).');
+
+        if ($order->isPaid()) {
+            throw ValidationException::withMessages(['status' => 'Este pedido ya está cobrado.']);
+        }
+
+        $order->update(['payment_method' => $method, 'paid_on' => $date]);
+    }
+
+    /**
+     * Quita el cobro (se cargó mal o se devolvió la plata): deja de contar en la Caja.
+     */
+    public function removePayment(Order $order): void
+    {
+        $order->update(['payment_method' => null, 'paid_on' => null]);
     }
 
     /**

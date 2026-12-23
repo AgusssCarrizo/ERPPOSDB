@@ -22,6 +22,8 @@
             ['label' => 'Catálogo PDF', 'icon' => 'book', 'route' => 'erp.catalog.index', 'active' => 'erp.catalog.*'],
             ['label' => 'Tienda online', 'icon' => 'storefront', 'route' => 'erp.store.edit', 'active' => 'erp.store.*'],
             ['label' => 'Pedidos', 'icon' => 'shopping-bag', 'route' => 'erp.orders.index', 'active' => 'erp.orders.*', 'badge' => \App\Models\Order::where('status', \App\Enums\OrderStatus::Pending)->count()],
+            ['label' => 'Visitas', 'icon' => 'eye', 'route' => 'erp.visits.index'],
+            ['label' => 'Arrepentimientos', 'icon' => 'arrow-path', 'route' => 'erp.withdrawals.index', 'badge' => \App\Models\Withdrawal::pending()->count()],
         ],
     ];
 @endphp

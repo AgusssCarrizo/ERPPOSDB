@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SalePayment;
@@ -14,7 +16,8 @@ use Illuminate\Http\Request;
 
 /**
  * Caja en JSON para otros sistemas: los mismos números de /pos/caja (salen de CashReport)
- * más el detalle de las ventas del período.
+ * más el detalle de las ventas y de los pedidos web cobrados en el período.
+ * "sold" y las ganancias incluyen las dos cosas; "sales_count" son solo las ventas del mostrador.
  *
  * GET /api/v1/caja?from=2026-12-01&to=2026-12-21  (sin fechas: el mes en curso)
  */
@@ -43,7 +46,9 @@ class CashController extends Controller
             'period' => ['from' => $report->from, 'to' => $report->to],
             'summary' => [
                 'sales_count' => $report->salesCount,
+                'web_orders_count' => $report->webOrders->count(),
                 'sold' => $report->sold,
+                'web_sold' => $report->webSold(),
                 'gross_profit' => $report->grossProfit,
                 'expenses' => $report->expensesTotal(),
                 'net_profit' => $report->netProfit(),
@@ -87,6 +92,25 @@ class CashController extends Controller
                     'change' => $payment->change,
                 ]),
                 'items' => $sale->items->map(fn (SaleItem $item) => [
+                    'product_id' => $item->product_id,
+                    'product' => $item->product?->name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => (float) $item->unit_price,
+                    'tax_rate' => (float) $item->tax_rate,
+                    'unit_cost' => (float) $item->unit_cost,
+                    'subtotal' => (float) $item->subtotal,
+                ]),
+            ]),
+            'web_orders' => $report->webOrders->load('items.product')->map(fn (Order $order) => [
+                'id' => $order->id,
+                'number' => $order->number,
+                'created_at' => $order->created_at->toIso8601String(),
+                'paid_on' => $order->paid_on->toDateString(),
+                'total' => (float) $order->total,
+                'profit' => $order->profit,
+                'method' => $order->payment_method->value,
+                'method_label' => $order->payment_method->label(),
+                'items' => $order->items->map(fn (OrderItem $item) => [
                     'product_id' => $item->product_id,
                     'product' => $item->product?->name,
                     'quantity' => $item->quantity,
