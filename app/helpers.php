@@ -12,7 +12,7 @@ if (! function_exists('money')) {
 
 if (! function_exists('price_tag')) {
     /**
-     * Precio para piezas de marketing (historias, catálogo): redondeado, como en el diseño: 45,000
+     * Precio para piezas de marketing impresas (catálogo): redondeado, como en el diseño: 45,000
      */
     function price_tag(float|int|string|null $amount): string
     {
@@ -32,7 +32,7 @@ if (! function_exists('percent')) {
 
 if (! function_exists('shop_price')) {
     /**
-     * Precio en la tienda online, sin centavos como en el diseño: $12.500
+     * Precio en la tienda online y en las historias de Instagram, sin centavos: $12.500
      */
     function shop_price(float|int|string|null $amount): string
     {

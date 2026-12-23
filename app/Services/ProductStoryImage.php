@@ -97,11 +97,11 @@ class ProductStoryImage
     }
 
     /**
-     * Precio con el mismo formato que el resto de las piezas: 45,000
+     * Precio como en la tienda y en los posts de Instagram: $45.000
      */
     public function formatPrice(float|string $price): string
     {
-        return price_tag($price);
+        return shop_price($price);
     }
 
     /**
