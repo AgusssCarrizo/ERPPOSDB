@@ -293,7 +293,7 @@ class ProductImport
                 ? str_replace(['.', ','], ['', '.'], $value)
                 : str_replace(',', '', $value);
         } elseif ($lastComma !== false) {
-            // "45,000" son miles (formato de las historias); "1500,5" es decimal.
+            // "45,000" son miles (formato con coma de miles); "1500,5" es decimal.
             $value = preg_match('/^-?\d{1,3}(,\d{3})+$/', $value) ? str_replace(',', '', $value) : str_replace(',', '.', $value);
         } elseif ($lastDot !== false && preg_match('/^-?\d{1,3}(\.\d{3})+$/', $value)) {
             $value = str_replace('.', '', $value);   // "1.500" son miles

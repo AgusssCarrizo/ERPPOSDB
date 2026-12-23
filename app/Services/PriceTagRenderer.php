@@ -74,7 +74,7 @@ class PriceTagRenderer
     }
 
     /**
-     * Alto de los números (sin la coma, que baja de la línea).
+     * Alto de los números (sin el $, que sobresale de la línea).
      */
     private function digitHeight(float $size, string $font): float
     {

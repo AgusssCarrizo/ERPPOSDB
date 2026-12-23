@@ -37,7 +37,7 @@ class CategorySection implements Section
             'pages' => $this->products
                 ->map(fn (Product $product) => [
                     'name' => $product->name,
-                    'price' => price_tag($product->final_price),
+                    'price' => shop_price($product->final_price),
                     'image' => $this->images->contain($product->image_path, 600, 600),
                 ])
                 ->chunk(self::PRODUCTS_PER_PAGE),
