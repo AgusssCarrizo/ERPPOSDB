@@ -26,7 +26,7 @@ class StoreSetting extends Model
      * Valores con los que arranca la tienda (los del diseño). Se cambian desde ERP → Tienda online.
      */
     public const DEFAULTS = [
-        'announcement' => 'Envíos a todo el país • 3 cuotas sin interés en productos seleccionados',
+        'announcement' => 'Envíos a todo el país por Correo Argentino • Gratis en compras desde $150.000',
         'hero_title' => 'Momentos que',
         'hero_highlight' => 'inspiran.',
         'hero_text' => 'Descubrí nuestra nueva colección de vajilla y organización diseñada para elevar cada rincón de tu hogar.',
