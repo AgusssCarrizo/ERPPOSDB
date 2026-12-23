@@ -12,9 +12,9 @@
             <span class="truncate tracking-normal text-ink normal-case">{{ $product->shop_name }}</span>
         </nav>
 
-        <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
-            {{-- Foto --}}
-            <div class="relative aspect-square overflow-hidden rounded-[2rem] bg-white">
+        <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-20">
+            {{-- Foto: vertical como en el diseño, y fija mientras se lee la ficha --}}
+            <div class="relative aspect-[4/5] self-start overflow-hidden rounded-[2rem] bg-white shadow-lg shadow-ink/5 sm:rounded-[3rem] lg:sticky lg:top-28">
                 @if ($product->image_url)
                     <img src="{{ $product->image_url }}" alt="{{ $product->shop_name }}" class="size-full object-cover">
                 @else
@@ -24,87 +24,108 @@
                 @endif
 
                 @if ($product->is_on_sale)
-                    <span class="absolute top-6 left-6 rounded-full bg-sand px-4 py-1.5 text-[11px] font-semibold tracking-[0.15em] text-white uppercase">Oferta</span>
+                    <span class="absolute top-6 left-6 rounded-full bg-sand px-4 py-1.5 text-[11px] font-bold tracking-[0.15em] text-ink uppercase">Oferta</span>
                 @endif
+
+                <button type="button" x-data="favoriteButton({{ $product->id }})" @click="toggle()"
+                        class="absolute top-5 right-5 grid size-11 cursor-pointer place-items-center rounded-full bg-white/90 shadow-sm transition hover:scale-110"
+                        :title="active ? 'Quitar de favoritos' : 'Agregar a favoritos'">
+                    <x-icon name="heart" class="size-5" ::class="active ? 'fill-rose-500 text-rose-500' : 'text-ink'" />
+                </button>
             </div>
 
             {{-- Datos --}}
-            <div class="lg:py-6">
+            <div class="lg:py-4">
                 @if ($product->category)
                     <p class="shop-eyebrow">{{ $product->category->name }}</p>
                 @endif
-                <h1 class="mt-3 font-display text-4xl leading-tight sm:text-5xl">{{ $product->shop_name }}</h1>
 
-                <div class="mt-6 flex items-baseline gap-3">
-                    <span class="text-3xl font-semibold">{{ shop_price($product->final_price) }}</span>
+                {{-- Título en dos estilos: la primera mitad en itálica y el resto en negrita ("Sartén antiadherente *24 cm*") --}}
+                @php
+                    $words = explode(' ', $product->shop_name);
+                    $boldWords = array_splice($words, (int) ceil(count($words) / 2));
+                    // Una sola palabra: va en negrita.
+                    if ($boldWords === []) {
+                        [$words, $boldWords] = [[], $words];
+                    }
+                @endphp
+                <h1 class="mt-3 font-display text-4xl leading-[1.1] text-balance sm:text-5xl"><span class="italic">{{ implode(' ', $words) }}</span> <b>{{ implode(' ', $boldWords) }}</b></h1>
+                @if ($product->sku)
+                    <p class="mt-3 text-xs font-semibold tracking-[0.12em] text-ink/40 uppercase">SKU: {{ $product->sku }}</p>
+                @endif
+
+                <div class="mt-8 flex items-baseline gap-4">
+                    <span class="text-4xl font-bold tracking-tight">{{ shop_price($product->final_price) }}</span>
                     @if ($product->is_on_sale)
-                        <span class="text-lg text-ink/40 line-through">{{ shop_price($product->compare_price) }}</span>
+                        <span class="text-base text-ink/40 line-through">{{ shop_price($product->compare_price) }}</span>
                     @endif
                 </div>
 
                 @if ($product->stock > 0)
-                    <p class="mt-3 flex items-center gap-2 text-sm text-emerald-700">
-                        <span class="size-2 rounded-full bg-emerald-500"></span>
+                    <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                        <span class="size-1.5 rounded-full bg-emerald-500"></span>
                         {{ $product->stock <= $product->min_stock ? '¡Últimas unidades!' : 'Disponible' }}
                     </p>
                 @else
-                    <p class="mt-3 flex items-center gap-2 text-sm text-rose-700">
-                        <span class="size-2 rounded-full bg-rose-500"></span>
+                    <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800">
+                        <span class="size-1.5 rounded-full bg-rose-500"></span>
                         Sin stock por ahora
                     </p>
                 @endif
 
                 @if ($product->description)
-                    <p class="mt-8 text-sm leading-relaxed whitespace-pre-line text-ink/70">{{ $product->description }}</p>
+                    <p class="mt-8 leading-relaxed whitespace-pre-line text-ink/70">{{ $product->description }}</p>
                 @endif
 
-                {{-- Con stock: cantidad + carrito. Agotado: solo consulta por WhatsApp. --}}
+                {{-- Con stock: cantidad + carrito, o "Comprar ahora" (agrega y va al carrito). Agotado: solo consulta. --}}
                 @if ($product->stock > 0)
-                    <form method="POST" action="{{ route('shop.cart.store') }}" x-data="addToCart" @submit.prevent="submit"
-                          class="mt-10 flex flex-wrap items-center gap-3">
+                    <form method="POST" action="{{ route('shop.cart.store') }}" x-data="addToCart" @submit.prevent="submit" class="mt-10 space-y-4">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
-                        <div x-data="{ quantity: 1 }" class="flex items-center rounded-full border border-ink/20 bg-white">
-                            <button type="button" @click="quantity = Math.max(1, quantity - 1)" class="grid size-12 cursor-pointer place-items-center rounded-full hover:bg-sand-light" title="Menos">
-                                <x-icon name="minus" class="size-4" />
-                            </button>
-                            <label for="quantity" class="sr-only">Cantidad</label>
-                            <input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" x-model.number="quantity"
-                                   class="w-10 [appearance:textfield] bg-transparent text-center font-medium tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none">
-                            <button type="button" @click="quantity = Math.min({{ $product->stock }}, quantity + 1)" class="grid size-12 cursor-pointer place-items-center rounded-full hover:bg-sand-light" title="Más">
-                                <x-icon name="plus" class="size-4" />
-                            </button>
+                        <div class="flex gap-3">
+                            <div x-data="{ quantity: 1 }" class="flex shrink-0 items-center rounded-full bg-white ring-1 ring-ink/10">
+                                <button type="button" @click="quantity = Math.max(1, quantity - 1)" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Menos">
+                                    <x-icon name="minus" class="size-3.5" />
+                                </button>
+                                <label for="quantity" class="sr-only">Cantidad</label>
+                                <input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" x-model.number="quantity"
+                                       class="w-7 [appearance:textfield] bg-transparent text-center font-bold tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none">
+                                <button type="button" @click="quantity = Math.min({{ $product->stock }}, quantity + 1)" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Más">
+                                    <x-icon name="plus" class="size-3.5" />
+                                </button>
+                            </div>
+                            <button type="submit" :disabled="busy" class="shop-btn flex-1 cursor-pointer px-4 shadow-lg shadow-ink/15 disabled:opacity-60">Agregar al carrito</button>
                         </div>
-                        <button type="submit" :disabled="busy" class="shop-btn cursor-pointer disabled:opacity-60">
-                            <x-icon name="shopping-bag" class="size-4" />
-                            Agregar al carrito
-                        </button>
+                        <button type="submit" name="buy_now" value="1" data-go-to="{{ route('shop.cart.index') }}" :disabled="busy"
+                                class="shop-btn-outline w-full cursor-pointer border-2 border-ink hover:bg-ink hover:text-white disabled:opacity-60">Comprar ahora</button>
                     </form>
                 @endif
 
-                <div class="mt-4 flex flex-wrap gap-3">
-                    @if ($whatsappUrl)
-                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" @class(['shop-btn' => $product->stock <= 0, 'shop-btn-outline' => $product->stock > 0])>
+                {{-- En el diseño acá se calcula el envío por código postal; hoy el costo se pasa por WhatsApp --}}
+                @if ($whatsappUrl)
+                    <div class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-shell p-6 ring-1 ring-ink/5">
+                        <div>
+                            <p class="flex items-center gap-2 text-xs font-bold tracking-[0.08em] uppercase">
+                                <x-icon :name="$product->stock > 0 ? 'truck' : 'chat'" class="size-4 text-sand" />
+                                {{ $product->stock > 0 ? 'Envío' : '¿Lo querés?' }}
+                            </p>
+                            <p class="mt-1.5 text-xs text-ink/60">{{ $product->stock > 0 ? 'Decinos tu localidad y te pasamos el costo.' : 'Preguntanos cuándo vuelve a entrar.' }}</p>
+                        </div>
+                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-2 rounded-full bg-sand px-6 py-3 text-xs font-bold text-ink transition hover:bg-ink hover:text-white">
                             <x-icon name="chat" class="size-4" />
                             Consultar por WhatsApp
                         </a>
-                    @endif
-                    <button type="button" x-data="favoriteButton({{ $product->id }})" @click="toggle()" class="shop-btn-outline cursor-pointer">
-                        <x-icon name="heart" class="size-4" ::class="active && 'fill-rose-500 text-rose-500'" />
-                        <span x-text="active ? 'En favoritos' : 'Favoritos'">Favoritos</span>
-                    </button>
-                </div>
+                    </div>
+                @endif
 
-                <ul class="mt-12 space-y-4 border-t border-ink/10 pt-8">
+                <ul class="mt-8 grid gap-4 sm:grid-cols-3">
                     @foreach ($settings->benefits as $index => $benefit)
-                        <li class="flex gap-4">
+                        <li class="flex items-center gap-3">
                             <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-sand shadow-sm">
                                 <x-icon :name="\App\Models\StoreSetting::BENEFIT_ICONS[$index] ?? 'check'" class="size-5" />
                             </span>
-                            <span>
-                                <span class="block text-xs font-semibold tracking-[0.15em] uppercase">{{ $benefit['title'] }}</span>
-                                <span class="block text-xs text-ink/50">{{ $benefit['text'] }}</span>
-                            </span>
+                            <span class="text-[11px] leading-snug font-bold uppercase">{{ $benefit['title'] }}</span>
                         </li>
                     @endforeach
                 </ul>
@@ -112,10 +133,40 @@
         </div>
     </section>
 
+    {{-- Especificaciones (lo que ya está cargado en el ERP) + preguntas frecuentes --}}
+    @php
+        $specs = array_filter([
+            'Categoría' => $product->category?->name,
+            'Marca' => $product->brand?->name,
+            'Se vende por' => \App\Models\Product::UNITS[$product->unit] ?? $product->unit,
+            'Código' => $product->sku,
+        ]);
+    @endphp
+    <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+        <div class="grid gap-14 rounded-[2.5rem] bg-shell px-6 py-14 sm:px-12 lg:grid-cols-2 lg:gap-20 lg:py-20">
+            <div>
+                <p class="shop-eyebrow">Detalles</p>
+                <h2 class="mt-4 font-display text-3xl sm:text-4xl"><span class="italic">Especificaciones</span> <b>del producto.</b></h2>
+                <dl class="mt-8 grid grid-cols-2 gap-x-6 gap-y-7">
+                    @foreach ($specs as $label => $value)
+                        <div class="border-b border-ink/10 pb-5">
+                            <dt class="text-[11px] font-semibold tracking-[0.1em] text-ink/50 uppercase">{{ $label }}</dt>
+                            <dd class="mt-1.5 text-sm font-bold break-words">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            </div>
+            <div>
+                <p class="shop-eyebrow">Resolvé tus dudas</p>
+                <h2 class="mt-4 font-display text-3xl sm:text-4xl"><span class="italic">Preguntas</span> <b>frecuentes.</b></h2>
+                <x-shop.faq-list :faqs="$faqs" class="mt-8" />
+            </div>
+        </div>
+    </section>
+
     @if ($related->isNotEmpty())
-        <section class="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-8">
-            <p class="shop-eyebrow">Para combinar</p>
-            <h2 class="mt-3 font-display text-4xl">También te puede <span class="italic">gustar</span></h2>
+        <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+            <h2 class="font-display text-4xl"><span class="italic">Completá el</span> <b>look.</b></h2>
 
             <div class="shop-grid mt-10">
                 @foreach ($related as $item)

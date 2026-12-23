@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
     'promo_product_id', 'promo_eyebrow', 'promo_title', 'promo_highlight', 'promo_text',
     'promo_button_label', 'promo_badge_title', 'promo_badge_text',
     'benefits', 'about_text', 'address', 'instagram', 'whatsapp',
+    'about_story', 'about_hero_image_path', 'about_story_image_path', 'about_curation_image_path',
 ])]
 class StoreSetting extends Model
 {
@@ -59,6 +60,22 @@ class StoreSetting extends Model
      */
     public const DEFAULT_HERO_IMAGE = 'images/imagen-momentos.jpg';
 
+    /**
+     * Fotos que se suben desde ERP → Tienda online (cada una se guarda en su columna {nombre}_path).
+     */
+    public const IMAGES = ['hero_image', 'about_hero_image', 'about_story_image', 'about_curation_image'];
+
+    /**
+     * Historia de "Sobre nosotros" mientras no se escriba otra. Una línea en blanco separa los párrafos.
+     */
+    public const DEFAULT_ABOUT_STORY = <<<'TEXT'
+        Selah nació de un sueño simple: transformar lo cotidiano en algo especial a través del orden y la estética.
+
+        Desde nuestra tienda en Intendente Alvear elegimos cada pieza pensando en cómo puede facilitarte la vida y, al mismo tiempo, embellecer tu casa.
+
+        No creemos solo en vender objetos, sino en acercarte lo que necesitás para armar el hogar que siempre imaginaste.
+        TEXT;
+
     protected function casts(): array
     {
         return [
@@ -85,6 +102,70 @@ class StoreSetting extends Model
         return Attribute::get(fn () => $this->hero_image_path
             ? Storage::disk('public')->url($this->hero_image_path)
             : asset(self::DEFAULT_HERO_IMAGE));
+    }
+
+    protected function aboutHeroImageUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->uploadedImageUrl('about_hero_image'));
+    }
+
+    protected function aboutStoryImageUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->uploadedImageUrl('about_story_image'));
+    }
+
+    protected function aboutCurationImageUrl(): Attribute
+    {
+        return Attribute::get(fn () => $this->uploadedImageUrl('about_curation_image'));
+    }
+
+    /**
+     * Foto subida de "Sobre nosotros", o la de la cocina si todavía no hay.
+     */
+    private function uploadedImageUrl(string $image): string
+    {
+        $path = $this->{"{$image}_path"};
+
+        return $path ? Storage::disk('public')->url($path) : asset(self::DEFAULT_HERO_IMAGE);
+    }
+
+    /**
+     * Preguntas frecuentes. Pagos, envíos y cambios repiten el texto de los beneficios (ERP → Tienda online)
+     * para que la tienda no diga una cosa en la portada y otra acá.
+     *
+     * @return list<array{id: string, question: string, answer: string}>
+     */
+    public function faqs(): array
+    {
+        [$shipping, $payment, $exchanges] = array_column($this->benefits, 'text');
+
+        return [
+            [
+                'id' => 'como-comprar',
+                'question' => '¿Cómo compro?',
+                'answer' => 'Agregá los productos al carrito, completá tu nombre y teléfono y tocá “Comprar por WhatsApp”. Te armamos el mensaje con el detalle del pedido y por ahí coordinamos el pago y la entrega.',
+            ],
+            [
+                'id' => 'pagos',
+                'question' => '¿Cómo puedo pagar?',
+                'answer' => "{$payment} En la tienda no se cobra nada: el pago se coordina por WhatsApp.",
+            ],
+            [
+                'id' => 'envios',
+                'question' => '¿Hacen envíos?',
+                'answer' => "{$shipping} Enviamos por Correo Argentino. El costo y el tiempo dependen de tu localidad: te los pasamos por WhatsApp antes de que pagues.",
+            ],
+            [
+                'id' => 'cambios',
+                'question' => '¿Puedo cambiar un producto?',
+                'answer' => "{$exchanges} Tenés 7 días para pedirlo: escribinos por WhatsApp con tu número de pedido.",
+            ],
+            [
+                'id' => 'stock',
+                'question' => '¿Los productos que veo están disponibles?',
+                'answer' => 'Sí, en el catálogo mostramos solo lo que tiene stock. Lo confirmamos cuando nos llega tu pedido.',
+            ],
+        ];
     }
 
     /**

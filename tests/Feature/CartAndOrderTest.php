@@ -243,4 +243,14 @@ class CartAndOrderTest extends TestCase
             ->assertSee('Confirmar y descontar stock')
             ->assertSee('https://wa.me/5493388458046', false);
     }
+
+    public function test_buy_now_without_javascript_goes_straight_to_the_cart(): void
+    {
+        $product = Product::factory()->create(['is_published' => true, 'is_active' => true, 'stock' => 5, 'category_id' => null]);
+
+        $this->post(route('shop.cart.store'), ['product_id' => $product->id, 'quantity' => 2, 'buy_now' => '1'])
+            ->assertRedirect(route('shop.cart.index'));
+
+        $this->get(route('shop.cart.index'))->assertViewHas('lines', fn ($lines) => $lines->sole()['quantity'] === 2);
+    }
 }

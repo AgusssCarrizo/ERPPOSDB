@@ -10,7 +10,7 @@
         <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight">Tienda online</h1>
-                <p class="mt-1 text-sm text-zinc-500">Textos e imágenes de la portada. Los productos salen del ERP: publicados, activos y con stock.</p>
+                <p class="mt-1 text-sm text-zinc-500">Textos e imágenes de la tienda. Los productos salen del ERP: publicados, activos y con stock.</p>
             </div>
             <div class="flex gap-3">
                 <a href="{{ route('shop.home') }}" target="_blank" class="btn-secondary">
@@ -136,43 +136,8 @@
 
             <div class="space-y-6">
                 {{-- Foto de portada --}}
-                <section class="card" x-data="imagePicker(@js($settings->hero_image_url))">
-                    <header class="card-header">
-                        <h2 class="font-medium">Foto de portada</h2>
-                        <p class="text-sm text-zinc-500">Horizontal, con espacio libre a la izquierda para el texto. Si no subís ninguna, se usa la de la cocina.</p>
-                    </header>
-                    <div class="p-5" x-data="{ removeImage: false }">
-                        <label for="hero_image" @class([
-                            'relative flex aspect-video cursor-pointer flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-dashed bg-zinc-50 text-center transition hover:border-indigo-400',
-                            'border-rose-400' => $errors->has('hero_image'),
-                            'border-zinc-300' => ! $errors->has('hero_image'),
-                        ])>
-                            <template x-if="preview && !removeImage">
-                                <img :src="preview" alt="Vista previa" class="absolute inset-0 size-full object-cover">
-                            </template>
-                            <template x-if="!preview || removeImage">
-                                <span class="flex flex-col items-center px-4 text-zinc-500">
-                                    <x-icon name="photo" class="size-10 text-zinc-400" />
-                                    <span class="mt-2 text-sm font-medium text-indigo-600">Subir foto</span>
-                                    <span class="text-xs">PNG o JPG, hasta 4 MB</span>
-                                </span>
-                            </template>
-                        </label>
-                        <input type="file" id="hero_image" name="hero_image" accept="image/*" class="sr-only" @change="pick($event); removeImage = false">
-
-                        @if ($settings->hero_image_url)
-                            <label class="mt-3 flex items-center gap-2 text-xs text-zinc-600">
-                                <input type="hidden" name="remove_hero_image" value="0">
-                                <input type="checkbox" name="remove_hero_image" value="1" x-model="removeImage" class="rounded border-zinc-300">
-                                Quitar la foto (vuelve la foto de portada original)
-                            </label>
-                        @endif
-
-                        @error('hero_image')
-                            <p class="mt-2 text-xs text-rose-600">{{ $message }}</p>
-                        @enderror
-                    </div>
-                </section>
+                <x-form.photo name="hero_image" title="Foto de portada" :url="$settings->hero_image_url" :uploaded="$settings->hero_image_path !== null"
+                              hint="Horizontal, con espacio libre a la izquierda para el texto. Si no subís ninguna, se usa la de la cocina." />
 
                 {{-- Contacto y pie --}}
                 <section class="card">
@@ -201,6 +166,30 @@
                     </div>
                 </section>
             </div>
+        </div>
+
+        {{-- Página "Sobre nosotros" --}}
+        <div class="mt-10 mb-4 flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-semibold">Sobre nosotros</h2>
+                <p class="text-sm text-zinc-500">La página que cuenta la historia de la tienda.</p>
+            </div>
+            <a href="{{ route('shop.about') }}" target="_blank" class="btn-secondary">
+                <x-icon name="eye" class="size-4" /> Ver página
+            </a>
+        </div>
+        <section class="card mb-6 p-5">
+            <x-form.field label="Nuestra historia" for="about_story" hint="Dejá una línea en blanco para empezar otro párrafo. Vacío = vuelve el texto original.">
+                <textarea id="about_story" name="about_story" rows="8" maxlength="2000" class="form-input">{{ old('about_story', $settings->about_story ?: $settings::DEFAULT_ABOUT_STORY) }}</textarea>
+            </x-form.field>
+        </section>
+        <div class="grid gap-6 md:grid-cols-3">
+            <x-form.photo name="about_hero_image" title="Foto principal" :url="$settings->about_hero_image_url" :uploaded="$settings->about_hero_image_path !== null"
+                          hint="Horizontal. Va arriba de todo, con el título encima." />
+            <x-form.photo name="about_story_image" title="Foto de la historia" :url="$settings->about_story_image_url" :uploaded="$settings->about_story_image_path !== null"
+                          hint="Vertical. Al lado del texto de la historia." />
+            <x-form.photo name="about_curation_image" title="Foto de la selección" :url="$settings->about_curation_image_url" :uploaded="$settings->about_curation_image_path !== null"
+                          hint="Cuadrada. Al lado de “El arte de elegir”." />
         </div>
     </form>
 </x-layouts.app>

@@ -7,13 +7,14 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Tienda online (diseño helper/ecommerce-1.png y ecommerce-2.png) */
+    /* Tienda online (diseño de UX Pilot; versión anterior en helper/ecommerce-1.png y ecommerce-2.png) */
     --font-display: 'Playfair Display', ui-serif, Georgia, serif;
-    --font-shop: 'Jost', ui-sans-serif, system-ui, sans-serif;
-    --color-cream: #f8f5f1;
-    --color-sand: #c49a6c;
-    --color-sand-light: #f1e7dc;
-    --color-ink: #1d1c1a;
+    --font-shop: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-cream: #f9f5f2;
+    --color-shell: #fbfaf8;
+    --color-sand: #d4a373;
+    --color-sand-light: #f4ede2;
+    --color-ink: #1c1c1c;
 }
 
 [x-cloak] {

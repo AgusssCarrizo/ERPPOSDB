@@ -172,10 +172,11 @@ class ShopTest extends TestCase
 
         $this->get(route('shop.products.show', $product))
             ->assertOk()
-            ->assertSee('Prensa francesa')
+            ->assertSee('<span class="italic">Prensa</span> <b>francesa</b>', false)
             ->assertSee('$12.100')
             ->assertSee('https://wa.me/5493388458046?text=', false)
             ->assertSee('Agregar al carrito')
+            ->assertSee('Comprar ahora')
             ->assertSee('Consultar por WhatsApp');
     }
 
@@ -187,7 +188,8 @@ class ShopTest extends TestCase
             ->assertOk()
             ->assertSee('Sin stock por ahora')
             ->assertSee('Consultar por WhatsApp')
-            ->assertDontSee('Agregar al carrito');
+            ->assertDontSee('Agregar al carrito')
+            ->assertDontSee('Comprar ahora');
     }
 
     public function test_unpublished_product_page_is_not_found(): void
@@ -195,5 +197,31 @@ class ShopTest extends TestCase
         $product = $this->storeProduct(['is_published' => false]);
 
         $this->get(route('shop.products.show', $product))->assertNotFound();
+    }
+
+    public function test_about_page_shows_the_original_story_until_another_is_written(): void
+    {
+        $this->get(route('shop.about'))
+            ->assertOk()
+            ->assertSee('Selah nació de un sueño simple');
+
+        StoreSetting::current()->update(['about_story' => "Primer párrafo.\r\n\r\nSegundo párrafo."]);
+
+        $this->get(route('shop.about'))
+            ->assertDontSee('Selah nació de un sueño simple')
+            ->assertSee('<p>Primer párrafo.</p>', false)
+            ->assertSee('<p>Segundo párrafo.</p>', false);
+    }
+
+    public function test_faq_answers_repeat_the_benefits_from_the_erp(): void
+    {
+        $benefits = StoreSetting::DEFAULTS['benefits'];
+        $benefits[0]['text'] = 'Enviamos solo a La Pampa.';
+        StoreSetting::current()->update(['benefits' => $benefits]);
+
+        $this->get(route('shop.faq'))
+            ->assertOk()
+            ->assertSee('id="envios"', false)
+            ->assertSee('Enviamos solo a La Pampa.');
     }
 }

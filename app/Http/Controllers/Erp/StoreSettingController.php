@@ -29,13 +29,20 @@ class StoreSettingController extends Controller
     public function update(StoreSettingRequest $request, ImageStorage $images): RedirectResponse
     {
         $settings = StoreSetting::current();
-        $data = $request->safe()->except(['hero_image', 'remove_hero_image']);
+        $data = $request->safe()->except([
+            ...StoreSetting::IMAGES,
+            ...array_map(fn (string $image) => "remove_{$image}", StoreSetting::IMAGES),
+        ]);
 
-        if ($request->hasFile('hero_image')) {
-            $data['hero_image_path'] = $images->replace($request->file('hero_image'), 'store', 'hero_image', $settings->hero_image_path);
-        } elseif ($request->boolean('remove_hero_image')) {
-            $images->delete($settings->hero_image_path);
-            $data['hero_image_path'] = null;
+        foreach (StoreSetting::IMAGES as $image) {
+            $column = "{$image}_path";
+
+            if ($request->hasFile($image)) {
+                $data[$column] = $images->replace($request->file($image), 'store', $image, $settings->{$column});
+            } elseif ($request->boolean("remove_{$image}")) {
+                $images->delete($settings->{$column});
+                $data[$column] = null;
+            }
         }
 
         $settings->update($data);

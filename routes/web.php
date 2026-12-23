@@ -39,6 +39,9 @@ Route::domain(config('app.shop_domain'))->name('shop.')->group(function () {
     Route::get('producto/{product:slug}', [Shop\ProductController::class, 'show'])->name('products.show');
     Route::get('categoria/{category:slug}', Shop\CategoryController::class)->name('categories.show');
 
+    Route::get('nosotros', Shop\AboutController::class)->name('about');
+    Route::get('preguntas-frecuentes', Shop\FaqController::class)->name('faq');
+
     // Carrito (en la sesión del visitante) y pedido por WhatsApp
     Route::get('carrito', [Shop\CartController::class, 'index'])->name('cart.index');
     Route::post('carrito', [Shop\CartController::class, 'store'])->name('cart.store');
@@ -56,7 +59,7 @@ if (config('app.shop_domain')) {
     // En la dirección de Render: "/" entra al ERP y los links de la tienda pasan a su dominio.
     Route::redirect('/', '/erp');
     Route::get('{path}', LegacyShopRedirectController::class)
-        ->where('path', 'productos|carrito|(producto|categoria|pedido)/[^/]+')
+        ->where('path', 'productos|carrito|nosotros|preguntas-frecuentes|(producto|categoria|pedido)/[^/]+')
         ->name('shop.moved');
 }
 

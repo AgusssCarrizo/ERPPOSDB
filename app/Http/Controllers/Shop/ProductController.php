@@ -106,8 +106,10 @@ class ProductController extends Controller
         $settings = StoreSetting::current();
 
         return view('shop.products.show', [
-            'product' => $product->load('category'),
+            'product' => $product->load(['category', 'brand']),
             'settings' => $settings,
+            // Solo las del momento de comprar (cómo comprar, pagos, envíos y cambios).
+            'faqs' => array_slice($settings->faqs(), 0, 4),
             'whatsappUrl' => $settings->productWhatsappUrl($product),
             'related' => Product::availableInStore()
                 ->whereKeyNot($product->id)

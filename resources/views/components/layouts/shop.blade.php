@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" href="{{ asset('images/icono-selah.png') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/icono-selah.png') }}">
 
-    @fonts(['playfair-display', 'jost'])
+    @fonts(['playfair-display', 'plus-jakarta-sans'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}">
@@ -29,48 +29,78 @@
         </div>
     @endif
 
-    {{-- Encabezado: búsqueda · logo · redes (en el celular, logo a la izquierda y redes a la derecha) --}}
-    <header class="sticky top-0 z-30 border-b border-ink/5 bg-cream/90 backdrop-blur">
-        <div class="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-4 px-4 py-3 sm:grid-cols-[1fr_auto_1fr] sm:px-6 lg:px-8">
-            <form action="{{ route('shop.products.index') }}" method="GET" class="relative hidden max-w-xs sm:block">
-                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink/40" />
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando?"
-                       class="w-full rounded-full border border-transparent bg-white/70 py-2.5 pr-4 pl-10 text-sm placeholder:text-ink/40 focus:border-sand focus:bg-white focus:outline-none">
-            </form>
+    {{--
+        Encabezado: menú · logo · búsqueda y carrito. Hasta 1024 px el menú se abre con el botón
+        de las tres líneas y la búsqueda va debajo.
+    --}}
+    @php
+        $menu = [
+            ['label' => 'Inicio', 'url' => route('shop.home'), 'active' => request()->routeIs('shop.home')],
+            ['label' => 'Productos', 'url' => route('shop.products.index'), 'active' => request()->routeIs('shop.products.*', 'shop.categories.*')],
+            ['label' => 'Sobre nosotros', 'url' => route('shop.about'), 'active' => request()->routeIs('shop.about')],
+        ];
+    @endphp
+    <header x-data="{ menuOpen: false }" @keydown.escape.window="menuOpen = false" class="sticky top-0 z-30 border-b border-ink/5 bg-cream/95 backdrop-blur">
+        <div class="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+            <div>
+                <button type="button" @click="menuOpen = ! menuOpen" :aria-expanded="menuOpen" aria-controls="menu-celular" title="Menú"
+                        class="-ml-2 grid size-10 cursor-pointer place-items-center rounded-full transition hover:bg-white lg:hidden">
+                    <x-icon name="menu" x-show="! menuOpen" />
+                    <x-icon name="x" x-show="menuOpen" style="display: none" />
+                </button>
+                <nav class="hidden items-center gap-7 lg:flex" aria-label="Principal">
+                    @foreach ($menu as $item)
+                        <a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif
+                           @class(['border-b-2 py-1 text-[11px] font-bold tracking-[0.08em] uppercase transition', 'border-sand text-sand' => $item['active'], 'border-transparent hover:text-sand' => ! $item['active']])>{{ $item['label'] }}</a>
+                    @endforeach
+                </nav>
+            </div>
 
             <a href="{{ route('shop.home') }}" title="{{ $store::SHOP_NAME }}">
                 {{-- Sin el renglón "bazar · blanquería · artesanías": a este tamaño no se lee (va completo en el pie) --}}
                 <img src="{{ asset('images/logo-selah.png') }}" alt="{{ $store::SHOP_NAME }}" width="800" height="349" class="h-auto w-32 sm:w-40">
             </a>
 
-            <nav class="flex items-center justify-end gap-1">
+            <div class="flex items-center justify-end gap-3">
+                <form action="{{ route('shop.products.index') }}" method="GET" class="relative hidden w-full max-w-60 lg:block">
+                    <x-icon name="search" class="pointer-events-none absolute top-1/2 left-1 size-4 -translate-y-1/2 text-ink/40" />
+                    <input type="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando?" aria-label="Buscar productos"
+                           class="w-full border-b border-ink/15 bg-transparent py-2 pl-8 text-sm placeholder:text-ink/40 focus:border-sand focus:outline-none">
+                </form>
                 {{-- Carrito: el número sale del store de Alpine, así se actualiza sin recargar --}}
-                <a href="{{ route('shop.cart.index') }}" class="relative order-last grid size-10 place-items-center rounded-full transition hover:bg-white" title="Carrito">
+                <a href="{{ route('shop.cart.index') }}" class="relative -mr-2 grid size-10 shrink-0 place-items-center rounded-full transition hover:bg-white" title="Carrito">
                     <x-icon name="shopping-bag" />
                     <span x-data x-show="$store.cart.count > 0" x-text="$store.cart.count" @if ($cartCount === 0) style="display: none" @endif
-                          class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1 text-[10px] font-semibold text-white tabular-nums">{{ $cartCount }}</span>
+                          class="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-sand px-1 text-[10px] font-bold text-ink tabular-nums">{{ $cartCount }}</span>
                 </a>
-                @if ($store->instagramUrl())
-                    <a href="{{ $store->instagramUrl() }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full transition hover:bg-white" title="Instagram">
-                        <x-icon name="instagram" />
-                    </a>
-                @endif
-                @if ($store->whatsappUrl())
-                    <a href="{{ $store->whatsappUrl() }}" target="_blank" rel="noopener" class="grid size-10 place-items-center rounded-full transition hover:bg-white" title="WhatsApp">
-                        <x-icon name="chat" />
-                    </a>
-                @endif
-            </nav>
+            </div>
         </div>
 
-        {{-- En el celular la búsqueda va debajo --}}
-        <form action="{{ route('shop.products.index') }}" method="GET" class="px-4 pb-3 sm:hidden">
+        <form action="{{ route('shop.products.index') }}" method="GET" class="px-4 pb-3 sm:px-6 lg:hidden">
             <div class="relative">
                 <x-icon name="search" class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-ink/40" />
-                <input type="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando?"
+                <input type="search" name="q" value="{{ request('q') }}" placeholder="¿Qué estás buscando?" aria-label="Buscar productos"
                        class="w-full rounded-full bg-white/70 py-2.5 pr-4 pl-10 text-sm placeholder:text-ink/40 focus:bg-white focus:outline-none">
             </div>
         </form>
+
+        {{-- Menú del celular: páginas y categorías --}}
+        <nav id="menu-celular" x-show="menuOpen" x-transition.opacity style="display: none" aria-label="Menú"
+             class="absolute inset-x-0 top-full max-h-[70vh] overflow-y-auto border-t border-ink/5 bg-cream px-4 py-6 shadow-xl sm:px-6 lg:hidden">
+            <ul class="space-y-1">
+                @foreach ([...$menu, ['label' => 'Preguntas frecuentes', 'url' => route('shop.faq'), 'active' => request()->routeIs('shop.faq')]] as $item)
+                    <li><a href="{{ $item['url'] }}" @class(['block py-2.5 font-display text-2xl', 'text-sand italic' => $item['active']])>{{ $item['label'] }}</a></li>
+                @endforeach
+            </ul>
+            @if ($menuCategories->isNotEmpty())
+                <p class="mt-6 shop-eyebrow">Categorías</p>
+                <ul class="mt-3 columns-2 gap-6 text-sm">
+                    @foreach ($menuCategories as $category)
+                        <li class="break-inside-avoid"><a href="{{ route('shop.categories.show', $category) }}" class="block py-2">{{ $category->name }}</a></li>
+                    @endforeach
+                </ul>
+            @endif
+        </nav>
     </header>
 
     <main class="flex-1">
@@ -119,6 +149,7 @@
                 <ul class="mt-5 space-y-3 text-sm">
                     <li><a href="{{ route('shop.products.index') }}" class="font-medium text-white transition hover:text-sand">Todos los productos</a></li>
                     <li><a href="{{ route('shop.products.index', ['ofertas' => 1]) }}" class="font-medium text-white transition hover:text-sand">Ofertas</a></li>
+                    <li><a href="{{ route('shop.about') }}" class="font-medium text-white transition hover:text-sand">Sobre nosotros</a></li>
                 </ul>
                 {{-- Las categorías en dos columnas para que la lista no se haga eterna --}}
                 @if ($menuCategories->isNotEmpty())
@@ -135,6 +166,7 @@
             <div>
                 <h3 class="text-[11px] font-semibold tracking-[0.3em] text-sand uppercase">Ayuda</h3>
                 <ul class="mt-5 space-y-3 text-sm">
+                    <li><a href="{{ route('shop.faq') }}" class="font-medium text-white transition hover:text-sand">Preguntas frecuentes</a></li>
                     @foreach ($store->benefits as $index => $benefit)
                         <li class="flex gap-2">
                             <x-icon :name="\App\Models\StoreSetting::BENEFIT_ICONS[$index] ?? 'check'" class="mt-0.5 size-4 text-white" />
