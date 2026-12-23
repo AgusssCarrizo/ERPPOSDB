@@ -132,6 +132,25 @@
                         @endforeach
                     </div>
                 </section>
+
+                {{-- Página "Envíos y cambios" --}}
+                <section class="card">
+                    <header class="card-header">
+                        <h2 class="font-medium">Envíos y cambios</h2>
+                        <p class="text-sm text-zinc-500">
+                            Los textos de <a href="{{ route('shop.policies') }}" target="_blank" class="text-indigo-600 hover:underline">esa página</a>, que está en el pie de la tienda.
+                            El derecho a arrepentirse en {{ \App\Models\Withdrawal::LEGAL_DAYS }} días aparece siempre, porque es obligatorio.
+                        </p>
+                    </header>
+                    <div class="grid gap-5 p-5">
+                        <x-form.field label="Envíos" for="shipping_policy" hint="Vacío = no se muestra.">
+                            <textarea id="shipping_policy" name="shipping_policy" rows="5" class="form-input">{{ old('shipping_policy', $settings->shipping_policy) }}</textarea>
+                        </x-form.field>
+                        <x-form.field label="Cambios" for="returns_policy" hint="Vacío = no se muestra.">
+                            <textarea id="returns_policy" name="returns_policy" rows="5" class="form-input">{{ old('returns_policy', $settings->returns_policy) }}</textarea>
+                        </x-form.field>
+                    </div>
+                </section>
             </div>
 
             <div class="space-y-6">

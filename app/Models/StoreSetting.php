@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
     'hero_title', 'hero_highlight', 'hero_text', 'hero_button_label', 'hero_image_path',
     'promo_product_id', 'promo_eyebrow', 'promo_title', 'promo_highlight', 'promo_text',
     'promo_button_label', 'promo_badge_title', 'promo_badge_text',
-    'benefits', 'about_text', 'address', 'instagram', 'whatsapp',
+    'benefits', 'shipping_policy', 'returns_policy', 'about_text', 'address', 'instagram', 'whatsapp',
     'about_story', 'about_hero_image_path', 'about_story_image_path', 'about_curation_image_path',
     'blanqueria_image_path', 'bazar_image_path',
 ])]
@@ -29,7 +29,7 @@ class StoreSetting extends Model
      * Valores con los que arranca la tienda (los del diseño). Se cambian desde ERP → Tienda online.
      */
     public const DEFAULTS = [
-        'announcement' => 'Envíos a todo el país • 3 cuotas sin interés en productos seleccionados',
+        'announcement' => 'Envíos a todo el país por Correo Argentino • Gratis en compras desde $150.000',
         'hero_title' => 'Momentos que',
         'hero_highlight' => 'inspiran.',
         'hero_text' => 'Descubrí nuestra nueva colección de vajilla y organización diseñada para elevar cada rincón de tu hogar.',
@@ -46,6 +46,8 @@ class StoreSetting extends Model
             ['title' => 'Compra protegida', 'text' => 'Pagos 100% seguros con tarjetas, transferencia o QR.'],
             ['title' => 'Cambios fáciles', 'text' => 'Si no estás conforme, gestionamos tu cambio sin vueltas.'],
         ],
+        'shipping_policy' => "Enviamos a todo el país por Correo Argentino.\n\nEl envío es gratis en compras desde \$150.000. Si tu compra es menor, el envío corre por tu cuenta: te pasamos el costo por WhatsApp antes de cerrar el pedido.",
+        'returns_policy' => "Tenés 7 días desde que recibís el producto para pedir un cambio.\n\nEscribinos por WhatsApp con tu número de pedido y lo coordinamos.",
         'about_text' => 'Organización y bazar para tu hogar. Creamos espacios que inspiran bienestar y orden.',
         'address' => 'Int. Alvear, La Pampa, Argentina',
         'instagram' => 'decobazar.db',
@@ -144,8 +146,8 @@ class StoreSetting extends Model
     }
 
     /**
-     * Preguntas frecuentes. Pagos, envíos y cambios repiten el texto de los beneficios (ERP → Tienda online)
-     * para que la tienda no diga una cosa en la portada y otra acá.
+     * Preguntas frecuentes. Pagos, envíos y cambios salen de los textos que se editan en ERP → Tienda online,
+     * para que la tienda no diga una cosa en "Envíos y cambios" y otra acá.
      *
      * @return list<array{id: string, question: string, answer: string}>
      */
@@ -167,12 +169,12 @@ class StoreSetting extends Model
             [
                 'id' => 'envios',
                 'question' => '¿Hacen envíos?',
-                'answer' => "{$shipping} Enviamos por Correo Argentino. El costo y el tiempo dependen de tu localidad: te los pasamos por WhatsApp antes de que pagues.",
+                'answer' => $this->shipping_policy ?: $shipping,
             ],
             [
                 'id' => 'cambios',
                 'question' => '¿Puedo cambiar un producto?',
-                'answer' => "{$exchanges} Tenés 7 días para pedirlo: escribinos por WhatsApp con tu número de pedido.",
+                'answer' => $this->returns_policy ?: $exchanges,
             ],
             [
                 'id' => 'stock',

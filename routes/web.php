@@ -6,6 +6,7 @@ use App\Http\Controllers\Erp\CatalogController;
 use App\Http\Controllers\Erp\CategoryController;
 use App\Http\Controllers\Erp\InventoryController;
 use App\Http\Controllers\Erp\OrderController;
+use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
@@ -18,13 +19,18 @@ use App\Http\Controllers\Erp\PurchasePriceReviewController;
 use App\Http\Controllers\Erp\StoreSettingController;
 use App\Http\Controllers\Erp\SupplierController;
 use App\Http\Controllers\Erp\SupplierPaymentController;
+use App\Http\Controllers\Erp\VisitController;
+use App\Http\Controllers\Erp\WithdrawalController;
 use App\Http\Controllers\Pos\CashController;
 use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\SaleController;
 use App\Http\Controllers\Shop;
 use App\Http\Controllers\Shop\LegacyShopRedirectController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /*
 |--------------------------------------------------------------------------
@@ -52,6 +58,19 @@ Route::domain(config('app.shop_domain'))->name('shop.')->group(function () {
     // Límite de pedidos por minuto: es un formulario público y no queremos que lo llenen de basura.
     Route::post('pedido', [Shop\OrderController::class, 'store'])->middleware('throttle:10,1')->name('orders.store');
     Route::get('pedido/{order:token}', [Shop\OrderController::class, 'show'])->name('orders.show');
+
+    Route::get('envios-y-cambios', Shop\PolicyController::class)->name('policies');
+
+    // Botón de arrepentimiento: obligatorio para vender online (Resolución 424/2020)
+    Route::get('arrepentimiento', [Shop\WithdrawalController::class, 'create'])->name('withdrawals.create');
+    Route::post('arrepentimiento', [Shop\WithdrawalController::class, 'store'])->middleware('throttle:10,1,arrepentimiento')->name('withdrawals.store');
+
+    // Contador de visitas. Sin sesión a propósito: guardarla a la vez que "Agregar al carrito" podría pisar el carrito.
+    Route::post('visita', Shop\VisitController::class)
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+        // Con nombre propio ("visita"): si no, Laravel suma estas visitas al límite de pedidos y no deja comprar.
+        ->middleware('throttle:120,1,visita')
+        ->name('visits.store');
 });
 
 // La tienda antes vivía en /tienda: los links viejos (compartidos, pedidos por WhatsApp) llevan a la dirección nueva.
@@ -127,6 +146,13 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     Route::get('pedidos', [OrderController::class, 'index'])->name('orders.index');
     Route::get('pedidos/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('pedidos/{order}/estado', OrderStatusController::class)->name('orders.status');
+    Route::post('pedidos/{order}/cobro', [OrderPaymentController::class, 'store'])->name('orders.payment.store');
+    Route::delete('pedidos/{order}/cobro', [OrderPaymentController::class, 'destroy'])->name('orders.payment.destroy');
+
+    Route::get('arrepentimientos', [WithdrawalController::class, 'index'])->name('withdrawals.index');
+    Route::patch('arrepentimientos/{withdrawal}', [WithdrawalController::class, 'update'])->name('withdrawals.update');
+
+    Route::get('visitas', VisitController::class)->name('visits.index');
 
     Route::get('tienda', [StoreSettingController::class, 'edit'])->name('store.edit');
     Route::put('tienda', [StoreSettingController::class, 'update'])->name('store.update');

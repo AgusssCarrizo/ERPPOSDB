@@ -6,6 +6,7 @@ use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\SalePaymentMethod;
 use App\Models\Expense;
+use App\Models\Order;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\SupplierPayment;
@@ -13,6 +14,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Números de la Caja para un período: cuánto entró, cuánto salió y cuánto se ganó.
+ * Suma las ventas del mostrador y los pedidos web cobrados (en la fecha del cobro).
  *
  * Son dos cuentas distintas:
  *  - Plata (byMethod): cobros menos gastos y pagos a proveedores que salieron de la caja.
@@ -27,6 +29,10 @@ class CashReport
     /** @var Collection<int, SupplierPayment> */
     public readonly Collection $supplierPayments;
 
+    /** @var Collection<int, Order> pedidos web cobrados en el período */
+    public readonly Collection $webOrders;
+
+    /** Ventas del mostrador (los pedidos web se cuentan aparte). */
     public readonly int $salesCount;
 
     public readonly float $sold;
@@ -42,11 +48,19 @@ class CashReport
         $sales = Sale::query()->with('items')->filter($filters)->get();
 
         $this->salesCount = $sales->count();
-        $this->sold = round((float) $sales->sum('total'), 2);
-        $this->grossProfit = round((float) $sales->sum('profit'), 2);
+        $this->webOrders = Order::query()
+            ->with('items')
+            ->whereDate('paid_on', '>=', $from)
+            ->whereDate('paid_on', '<=', $to)
+            ->latest('paid_on')
+            ->latest('id')
+            ->get();
+
+        $this->sold = round((float) $sales->sum('total') + $this->webSold(), 2);
+        $this->grossProfit = round((float) $sales->sum('profit') + (float) $this->webOrders->sum('profit'), 2);
 
         // Lo cobrado por medio de pago (el efectivo ya sin el vuelto).
-        $this->collected = SalePayment::query()
+        $collected = SalePayment::query()
             ->whereHas('sale', fn ($query) => $query->filter($filters))
             ->selectRaw('method, sum(amount) as total')
             ->groupBy('method')
@@ -54,6 +68,12 @@ class CashReport
             ->pluck('total', 'method')
             ->map(fn ($total) => (float) $total)
             ->all();
+
+        foreach ($this->webOrders as $order) {
+            $collected[$order->payment_method->value] = ($collected[$order->payment_method->value] ?? 0) + (float) $order->total;
+        }
+
+        $this->collected = $collected;
 
         $this->expenses = Expense::query()->between($from, $to)->latest('date')->latest('id')->get();
 
@@ -65,6 +85,14 @@ class CashReport
             ->latest('date')
             ->latest('id')
             ->get();
+    }
+
+    /**
+     * Lo vendido por la web (ya está incluido en $sold).
+     */
+    public function webSold(): float
+    {
+        return round((float) $this->webOrders->sum('total'), 2);
     }
 
     public function expensesTotal(): float
@@ -79,7 +107,7 @@ class CashReport
 
     /**
      * Entró / salió / diferencia por medio de pago. Los medios de cobro del mostrador están siempre;
-     * los que solo sirven para pagar (transferencia, cheque...) aparecen si se usaron.
+     * los demás (transferencia, cheque...) aparecen si se usaron.
      *
      * @return list<array{label: string, in: float, out: float, balance: float}>
      */
@@ -92,7 +120,7 @@ class CashReport
         }
 
         foreach (PaymentMethod::cases() as $method) {
-            if ($this->paidWith($method->value) > 0) {
+            if (isset($this->collected[$method->value]) || $this->paidWith($method->value) > 0) {
                 $labels[$method->value] ??= $method->label();
             }
         }

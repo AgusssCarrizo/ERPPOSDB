@@ -53,6 +53,9 @@ class StoreSettingRequest extends FormRequest
             'benefits.*.title' => ['required', 'string', 'max:40'],
             'benefits.*.text' => ['required', 'string', 'max:120'],
 
+            'shipping_policy' => ['nullable', 'string', 'max:2000'],
+            'returns_policy' => ['nullable', 'string', 'max:2000'],
+
             'about_text' => ['nullable', 'string', 'max:300'],
             'about_story' => ['nullable', 'string', 'max:2000'],
             'address' => ['nullable', 'string', 'max:120'],
@@ -93,6 +96,8 @@ class StoreSettingRequest extends FormRequest
             'promo_badge_text' => 'texto de la etiqueta',
             'benefits.*.title' => 'título del beneficio',
             'benefits.*.text' => 'texto del beneficio',
+            'shipping_policy' => 'envíos',
+            'returns_policy' => 'cambios',
             'about_text' => 'descripción',
             'about_story' => 'historia',
             'blanqueria_image' => 'foto de Blanquería',

@@ -8,7 +8,7 @@
                 {{ $faq['question'] }}
                 <x-icon name="plus" class="size-4 text-sand transition group-open:rotate-45" />
             </summary>
-            <p class="px-6 pb-6 text-sm leading-relaxed text-ink/60">{{ $faq['answer'] }}</p>
+            <p class="px-6 pb-6 text-sm leading-relaxed whitespace-pre-line text-ink/60">{{ $faq['answer'] }}</p>
         </details>
     @endforeach
 </div>

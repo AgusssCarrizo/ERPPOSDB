@@ -10,6 +10,7 @@
              @hashchange.window="document.getElementById(location.hash.slice(1))?.setAttribute('open', '')">
             <x-shop.faq-list :faqs="$faqs" class="mt-12" />
         </div>
+        <p class="mt-8 text-center text-sm"><a href="{{ route('shop.policies') }}" class="font-medium underline underline-offset-4 hover:text-sand">Ver envíos, cambios y devoluciones</a></p>
 
         @if ($settings->whatsappUrl())
             <div class="mt-16 rounded-[2.5rem] bg-sand-light px-8 py-14 text-center">

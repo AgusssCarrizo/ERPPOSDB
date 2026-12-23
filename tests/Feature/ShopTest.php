@@ -214,16 +214,16 @@ class ShopTest extends TestCase
             ->assertSee('<p>Segundo párrafo.</p>', false);
     }
 
-    public function test_faq_answers_repeat_the_benefits_from_the_erp(): void
+    public function test_faq_answers_repeat_the_policies_from_the_erp(): void
     {
-        $benefits = StoreSetting::DEFAULTS['benefits'];
-        $benefits[0]['text'] = 'Enviamos solo a La Pampa.';
-        StoreSetting::current()->update(['benefits' => $benefits]);
+        StoreSetting::current()->update(['shipping_policy' => 'Enviamos solo a La Pampa.', 'returns_policy' => 'Cambios en 7 días.']);
 
         $this->get(route('shop.faq'))
             ->assertOk()
             ->assertSee('id="envios"', false)
-            ->assertSee('Enviamos solo a La Pampa.');
+            ->assertSee('Enviamos solo a La Pampa.')
+            ->assertSee('Cambios en 7 días.')
+            ->assertSee(route('shop.policies'));
     }
 
     public function test_sections_list_only_their_own_categories(): void

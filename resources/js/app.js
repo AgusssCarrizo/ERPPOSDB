@@ -814,5 +814,39 @@ Alpine.data('addToCart', () => ({
     },
 }));
 
+/**
+ * Contador de visitas de la tienda (ERP → Visitas). El body de la tienda trae data-visit-url; el del ERP no.
+ * Con ?no-contarme=1 este navegador deja de contar (para el dueño); con ?no-contarme=0 vuelve.
+ */
+const visitUrl = document.body?.dataset.visitUrl;
+
+if (visitUrl) {
+    const params = new URLSearchParams(location.search);
+    let isIgnored = false;
+
+    // localStorage puede estar bloqueado (modo privado): en ese caso se cuenta igual.
+    try {
+        if (params.has('no-contarme')) {
+            localStorage.setItem('no-contarme', params.get('no-contarme'));
+            const message = params.get('no-contarme') === '1' ? 'Listo: tus visitas desde acá no se cuentan.' : 'Listo: tus visitas desde acá se vuelven a contar.';
+            document.addEventListener('alpine:initialized', () => Alpine.store('cart').notify(message));
+        }
+        isIgnored = localStorage.getItem('no-contarme') === '1';
+    } catch {}
+
+    if (!isIgnored) {
+        fetch(visitUrl, {
+            method: 'POST',
+            keepalive: true,   // que llegue aunque pase a otra página enseguida
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+                path: location.pathname.slice(0, 300),
+                tag: params.get('utm_source')?.slice(0, 100),
+                referrer: document.referrer.slice(0, 2000),
+            }),
+        }).catch(() => {});
+    }
+}
+
 window.Alpine = Alpine;
 Alpine.start();

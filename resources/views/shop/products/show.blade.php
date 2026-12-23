@@ -114,6 +114,9 @@
                                 {{ $product->stock > 0 ? 'Envío' : '¿Lo querés?' }}
                             </p>
                             <p class="mt-1.5 text-xs text-ink/60">{{ $product->stock > 0 ? 'Decinos tu localidad y te pasamos el costo.' : 'Preguntanos cuándo vuelve a entrar.' }}</p>
+                            @if ($product->stock > 0)
+                                <a href="{{ route('shop.policies') }}" class="mt-1 inline-block text-xs underline underline-offset-4 hover:text-sand">Ver envíos y cambios</a>
+                            @endif
                         </div>
                         <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener"
                            class="inline-flex items-center gap-2 rounded-full bg-sand px-6 py-3 text-xs font-bold text-ink transition hover:bg-ink hover:text-white">
