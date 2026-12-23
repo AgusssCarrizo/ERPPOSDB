@@ -72,9 +72,12 @@
 
         {{-- minmax(0, 1fr): sin eso la columna de productos no se achica y en el celular se sale de la pantalla --}}
         <div class="mt-10 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
-            {{-- Filtros --}}
+            {{--
+                Filtros. La lista de categorías se desliza sola, sin mover los productos: en la compu la columna
+                queda fija y no pasa el alto de la pantalla, así Precio y Promociones están siempre a la vista.
+            --}}
             <aside class="lg:block" :class="filtersOpen ? 'block' : 'hidden'">
-                <form id="filtros" method="GET" action="{{ request()->url() }}" class="space-y-8 rounded-3xl bg-white p-6 lg:sticky lg:top-28 lg:bg-transparent lg:p-0">
+                <form id="filtros" method="GET" action="{{ request()->url() }}" class="space-y-8 rounded-3xl bg-white p-6 lg:sticky lg:top-28 lg:flex lg:max-h-[calc(100vh-8.5rem)] lg:flex-col lg:bg-transparent lg:p-0">
                     @if ($filters['q'] !== '')
                         <input type="hidden" name="q" value="{{ $filters['q'] }}">
                     @endif
@@ -83,18 +86,34 @@
                     @endif
 
                     @if ($filterCategories->isNotEmpty())
-                        <div>
+                        <div class="lg:flex lg:min-h-48 lg:flex-col">
                             <h2 class="text-[11px] font-semibold tracking-[0.25em] uppercase">Categoría</h2>
-                            <ul class="mt-4 space-y-1 text-sm">
+                            {{--
+                                Al abrir, la lista arranca en la categoría elegida (si no, podría quedar escondida más abajo).
+                                Solo si hay algo para deslizar se frena el arrastre a la página; si entra entera, la rueda mueve la página.
+                            --}}
+                            <ul x-data="{
+                                    scrolls: false,
+                                    measure() { this.scrolls = this.$el.scrollHeight > this.$el.clientHeight },
+                                    showCurrent() {
+                                        const item = this.$el.querySelector('[aria-current]');
+                                        this.$el.scrollTop = item ? item.offsetTop - this.$el.clientHeight / 2 : 0;
+                                        this.measure();
+                                    },
+                                }"
+                                x-init="$nextTick(() => showCurrent()); $watch('filtersOpen', () => $nextTick(() => showCurrent()))"
+                                @resize.window="measure()"
+                                :class="scrolls && 'overscroll-contain'"
+                                class="slim-scrollbar relative mt-4 max-h-[17rem] space-y-1 overflow-y-auto pr-2 text-sm lg:max-h-none lg:min-h-0">
                                 <li>
-                                    <a href="{{ $categoryUrl(null) }}"
+                                    <a href="{{ $categoryUrl(null) }}" @if (! $category) aria-current="true" @endif
                                        @class(['flex rounded-lg px-3 py-1.5 transition', 'bg-ink text-white' => ! $category, 'text-ink/70 hover:bg-sand-light hover:text-ink' => $category])>
                                         Todas
                                     </a>
                                 </li>
                                 @foreach ($filterCategories as $item)
                                     <li>
-                                        <a href="{{ $categoryUrl($item) }}"
+                                        <a href="{{ $categoryUrl($item) }}" @if ($item->is($category)) aria-current="true" @endif
                                            @class(['flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 transition', 'bg-ink text-white' => $item->is($category), 'text-ink/70 hover:bg-sand-light hover:text-ink' => ! $item->is($category)])>
                                             <span class="truncate">{{ $item->name }}</span>
                                             <span class="text-xs opacity-60">{{ $item->matching_count }}</span>
