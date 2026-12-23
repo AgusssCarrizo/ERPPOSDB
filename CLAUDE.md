@@ -93,6 +93,7 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 - **Fotos**: Cloudflare R2 con `PUBLIC_DISK=r2` (+ `R2_*`); en la PC siguen en `storage/app/public`. Todo el código usa `Storage::disk('public')` → no leer fotos con rutas locales.
 - **Direcciones**: ERP y POS en `erpposdb.onrender.com`; `tiendaselah.com.ar` es solo la tienda (`SHOP_DOMAIN`, puesto en el `Dockerfile` → `config('app.shop_domain')`; ahí el ERP da 404, middleware `KeepErpOffShopDomain`). Sin `SHOP_DOMAIN` conviven en la misma dirección. DNS en Cloudflare, dominio en NIC.
 - **Login**: `/ingresar` (ERP y POS con middleware `auth`; la tienda es pública y está en `/`). No hay registro: usuarios con `php artisan erp:usuario email --name=`. Los tests entran logueados por defecto (`Tests\TestCase::$signedIn`).
+- **Neon + pooler**: las consultas preparadas quedan guardadas en conexiones compartidas; tras una migración que agrega columnas daban 500 de a ratos ("cached plan must not change result type"). Por eso `ATTR_DISABLE_PREPARES` en `config/database.php`: no sacarlo.
 - Postgres: `like` distingue mayúsculas → usar `whereLike()`/`orWhereLike()`. Booleanos: true/false, no 0/1. Con `DB_URL` puesto, la conexión `sqlite` también lo toma.
 
 ## Comandos
