@@ -164,7 +164,7 @@
                         <h2 class="font-medium">Contacto y pie de página</h2>
                     </header>
                     <div class="space-y-5 p-5">
-                        <x-form.field label="WhatsApp" for="whatsapp" hint="Con código de país y 9: +54 9 3388 458046. Los botones de compra abren este chat.">
+                        <x-form.field label="WhatsApp" for="whatsapp" hint="Con código de país y 9: +54 9 2302 582846. Los botones de compra abren este chat.">
                             <input type="text" id="whatsapp" name="whatsapp" value="{{ old('whatsapp', $settings->whatsapp) }}" class="form-input">
                         </x-form.field>
 

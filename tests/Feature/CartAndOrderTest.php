@@ -133,7 +133,7 @@ class CartAndOrderTest extends TestCase
         $this->get(route('shop.orders.show', $order))
             ->assertOk()
             ->assertSee('P-000001')
-            ->assertSee('https://wa.me/5493388458046?text='.rawurlencode('¡Hola! Quiero hacer el pedido P-000001:'), false);
+            ->assertSee('https://wa.me/5492302582846?text='.rawurlencode('¡Hola! Quiero hacer el pedido P-000001:'), false);
     }
 
     public function test_checkout_requires_name_and_a_valid_phone(): void

@@ -50,8 +50,8 @@ class StoreSetting extends Model
         'returns_policy' => "Tenés 7 días desde que recibís el producto para pedir un cambio.\n\nEscribinos por WhatsApp con tu número de pedido y lo coordinamos.",
         'about_text' => 'Organización y bazar para tu hogar. Creamos espacios que inspiran bienestar y orden.',
         'address' => 'Int. Alvear, La Pampa, Argentina',
-        'instagram' => 'decobazar.db',
-        'whatsapp' => '+54 9 3388 458046',
+        'instagram' => 'tiendaselah_',
+        'whatsapp' => '+54 9 2302 582846',
     ];
 
     /**
@@ -185,7 +185,7 @@ class StoreSetting extends Model
     }
 
     /**
-     * Link para chatear: wa.me solo acepta dígitos (5493388458046).
+     * Link para chatear: wa.me solo acepta dígitos (5492302582846).
      */
     public function whatsappUrl(?string $message = null): ?string
     {

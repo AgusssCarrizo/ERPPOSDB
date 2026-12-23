@@ -175,7 +175,7 @@ class ShopTest extends TestCase
             ->assertOk()
             ->assertSee('<span class="italic">Prensa</span> <b>francesa</b>', false)
             ->assertSee('$12.100')
-            ->assertSee('https://wa.me/5493388458046?text=', false)
+            ->assertSee('https://wa.me/5492302582846?text=', false)
             ->assertSee('Agregar al carrito')
             ->assertSee('Comprar ahora')
             ->assertSee('Consultar por WhatsApp');
