@@ -72,7 +72,7 @@ class StoreSettingRequest extends FormRequest
             ...array_fill_keys(array_map(fn (string $image) => "{$image}.max", StoreSetting::IMAGES), 'La imagen no puede superar los 4 MB.'),
             'image' => 'El archivo debe ser una imagen.',
             'exists' => 'El producto elegido no existe.',
-            'instagram.regex' => 'Escribí solo el usuario de Instagram (ej. decobazar.db).',
+            'instagram.regex' => 'Escribí solo el usuario de Instagram (ej. tiendaselah_).',
             'whatsapp.regex' => 'El WhatsApp solo puede tener números, espacios y +.',
         ];
     }
