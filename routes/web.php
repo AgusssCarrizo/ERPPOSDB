@@ -9,6 +9,7 @@ use App\Http\Controllers\Erp\OrderController;
 use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\ProductController;
+use App\Http\Controllers\Erp\ProductExportController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
 use App\Http\Controllers\Erp\ProductImportController;
 use App\Http\Controllers\Erp\ProductPricingController;
@@ -104,11 +105,12 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     // Entrada al ERP: todavía no hay Panel, así que /erp lleva a Productos (sin sesión, primero al login).
     Route::redirect('/', '/erp/productos')->name('home');
 
-    // Antes del resource: si no, "importar" se tomaría como el {product} de productos/{product}.
+    // Antes del resource: si no, "importar" o "exportar" se tomarían como el {product} de productos/{product}.
     Route::get('productos/importar', [ProductImportController::class, 'create'])->name('products.import');
     Route::get('productos/importar/plantilla', [ProductImportController::class, 'template'])->name('products.import.template');
     Route::post('productos/importar/revisar', [ProductImportController::class, 'preview'])->name('products.import.preview');
     Route::post('productos/importar', [ProductImportController::class, 'store'])->name('products.import.store');
+    Route::get('productos/exportar', ProductExportController::class)->name('products.export');
 
     Route::resource('productos', ProductController::class)
         ->parameters(['productos' => 'product'])

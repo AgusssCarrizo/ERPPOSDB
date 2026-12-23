@@ -9,7 +9,11 @@
             <h1 class="text-2xl font-semibold tracking-tight">Productos</h1>
             <p class="mt-1 text-sm text-zinc-500">Catálogo único para ERP, punto de venta y tienda online.</p>
         </div>
-        <div class="flex gap-3">
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('erp.products.export') }}" class="btn-secondary" title="Baja todos los productos, sin importar los filtros">
+                <x-icon name="download" class="size-4" />
+                Descargar Excel
+            </a>
             <a href="{{ route('erp.products.import') }}" class="btn-secondary">
                 <x-icon name="upload" class="size-4" />
                 Importar Excel
