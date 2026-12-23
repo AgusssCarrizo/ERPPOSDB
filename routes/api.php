@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\CashController;
+use App\Http\Controllers\Api\VisitController;
 use App\Http\Middleware\CheckApiToken;
 use Illuminate\Support\Facades\Route;
 
@@ -12,4 +13,5 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('v1')->name('api.')->middleware([CheckApiToken::class, 'throttle:60,1'])->group(function () {
     Route::get('caja', CashController::class)->name('cash');
+    Route::get('visitas', VisitController::class)->name('visits');
 });

@@ -75,6 +75,28 @@ class VisitReport
     }
 
     /**
+     * Día por día, del más viejo al más nuevo. Los días sin visitas no aparecen.
+     *
+     * @return Collection<int, array{date: string, visits: int, carts: int, orders: int}>
+     */
+    public function daily(): Collection
+    {
+        return StoreVisit::query()
+            ->whereDate('date', '>=', $this->from)
+            ->whereDate('date', '<=', $this->to)
+            ->selectRaw('date, count(*) as visits, sum(case when added_to_cart then 1 else 0 end) as carts, count(order_id) as orders')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get()
+            ->map(fn (StoreVisit $row) => [
+                'date' => $row->date->toDateString(),
+                'visits' => (int) $row->visits,
+                'carts' => (int) $row->carts,
+                'orders' => (int) $row->orders,
+            ]);
+    }
+
+    /**
      * Los productos más mirados (sirve para saber cuáles publicar y promocionar).
      *
      * @return Collection<int, ProductView>
