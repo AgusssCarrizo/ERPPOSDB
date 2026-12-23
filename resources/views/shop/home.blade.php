@@ -26,6 +26,33 @@
         </div>
     </section>
 
+    {{-- Accesos a Blanquería y Bazar --}}
+    @if ($sections !== [])
+        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+            <div @class(['grid gap-4 sm:gap-6', 'sm:grid-cols-2' => count($sections) > 1])>
+                @foreach ($sections as $section)
+                    @php $sectionImage = $settings->sectionImageUrl($section); @endphp
+                    <a href="{{ route('shop.sections.show', $section) }}" class="group relative flex h-56 items-end overflow-hidden rounded-[2rem] bg-ink text-white sm:h-80">
+                        @if ($sectionImage)
+                            <img src="{{ $sectionImage }}" alt="" class="absolute inset-0 size-full object-cover transition duration-700 group-hover:scale-105">
+                            {{-- Velo oscuro abajo: el texto blanco se lee sobre cualquier foto --}}
+                            <span class="absolute inset-0 bg-linear-to-t from-black/75 via-black/30 to-black/5"></span>
+                        @endif
+                        <span class="relative flex w-full items-end justify-between gap-4 p-6 sm:p-8">
+                            <span>
+                                <span class="block font-display text-3xl font-bold sm:text-4xl">{{ $section->label() }}</span>
+                                <span class="mt-2 block max-w-xs text-sm leading-snug text-white/85">{{ $section->description() }}</span>
+                            </span>
+                            <span class="grid size-11 shrink-0 place-items-center rounded-full bg-white text-ink transition group-hover:bg-sand">
+                                <x-icon name="arrow-right" class="size-4" />
+                            </span>
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Categorías: carrusel sin barra de scroll, con flechas cuando no entran todas, y "Ver todo" al final --}}
     @if ($categories->isNotEmpty())
         <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8">
@@ -75,19 +102,22 @@
 
     {{-- Lo más buscado: los productos marcados con ❤ en el ERP --}}
     @if ($featured->isNotEmpty())
-        <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
-            <div class="flex items-end justify-between gap-4">
-                <div>
-                    <p class="shop-eyebrow">Favoritos de la semana</p>
-                    <h2 class="mt-3 font-display text-4xl">Lo más <span class="italic">buscado</span></h2>
+        {{-- Franja más clara de lado a lado, como en el diseño --}}
+        <section class="mt-16 bg-shell py-20">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex items-end justify-between gap-4">
+                    <div>
+                        <p class="shop-eyebrow">Favoritos de la semana</p>
+                        <h2 class="mt-3 font-display text-4xl">Lo más <span class="italic">buscado</span></h2>
+                    </div>
+                    <a href="{{ route('shop.products.index') }}" class="shop-link shrink-0">Ver todo</a>
                 </div>
-                <a href="{{ route('shop.products.index') }}" class="shop-link shrink-0">Ver todo</a>
-            </div>
 
-            <div class="shop-grid mt-10">
-                @foreach ($featured as $product)
-                    <x-shop.product-card :product="$product" />
-                @endforeach
+                <div class="shop-grid mt-10">
+                    @foreach ($featured as $product)
+                        <x-shop.product-card :product="$product" />
+                    @endforeach
+                </div>
             </div>
         </section>
     @endif
@@ -95,12 +125,12 @@
     {{-- Promoción (un producto o combo elegido en ERP → Tienda online) --}}
     @if ($promoProduct)
         <section class="mx-auto max-w-7xl px-4 pt-24 sm:px-6 lg:px-8">
-            <div class="grid items-center gap-12 rounded-[2.5rem] bg-sand-light px-8 py-14 sm:px-14 lg:grid-cols-2 lg:py-20">
+            <div class="grid grid-cols-[minmax(0,1fr)] items-center gap-12 rounded-[2.5rem] bg-sand-light px-8 py-14 sm:px-14 lg:grid-cols-2 lg:py-20">
                 <div>
                     @if ($settings->promo_eyebrow)
                         <p class="shop-eyebrow">{{ $settings->promo_eyebrow }}</p>
                     @endif
-                    <h2 class="mt-5 font-display text-5xl leading-[1.05] sm:text-6xl">
+                    <h2 class="mt-5 font-display text-4xl leading-[1.05] sm:text-6xl">
                         <span class="italic">{{ $settings->promo_title ?: $promoProduct->shop_name }}</span>
                         @if ($settings->promo_highlight)
                             <span class="block font-bold text-sand">{{ $settings->promo_highlight }}</span>

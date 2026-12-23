@@ -71,6 +71,25 @@ class StoreSettingsTest extends TestCase
         $this->get(route('shop.home'))->assertSee('Hogar con')->assertSee('estilo.');
     }
 
+    public function test_about_photo_is_saved_and_can_be_removed(): void
+    {
+        Storage::fake('public');
+
+        $this->put(route('erp.store.update'), $this->validData([
+            'about_story' => 'Nuestra historia real.',
+            'about_story_image' => UploadedFile::fake()->image('local.jpg', 800, 1000),
+        ]))->assertRedirect(route('erp.store.edit'));
+
+        $path = StoreSetting::sole()->about_story_image_path;
+        Storage::disk('public')->assertExists($path);
+        $this->get(route('shop.about'))->assertSee('Nuestra historia real.')->assertSee($path);
+
+        $this->put(route('erp.store.update'), $this->validData(['remove_about_story_image' => '1']));
+
+        $this->assertNull(StoreSetting::sole()->about_story_image_path);
+        Storage::disk('public')->assertMissing($path);
+    }
+
     public function test_settings_require_the_three_benefits(): void
     {
         $this->put(route('erp.store.update'), $this->validData(['benefits' => [['title' => 'Solo uno', 'text' => 'Falta el resto']]]))

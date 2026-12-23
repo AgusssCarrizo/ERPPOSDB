@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Shop;
 
+use App\Enums\StoreSection;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -51,10 +52,11 @@ class ProductController extends Controller
     /**
      * Arma el listado filtrado y ordenado. Lo usan el catálogo y las páginas de categoría
      * (ahí la categoría viene de la URL y no se puede quitar).
+     * Con $section, los productos y las categorías del costado son solo los de esa sección.
      *
-     * @return array{products: LengthAwarePaginator, category: ?Category, filters: array{q: string, desde: ?float, hasta: ?float, ofertas: bool}, filterCategories: Collection<int, Category>}
+     * @return array{products: LengthAwarePaginator, category: ?Category, section: ?StoreSection, filters: array{q: string, desde: ?float, hasta: ?float, ofertas: bool}, filterCategories: Collection<int, Category>}
      */
-    public static function listing(Request $request, ?Category $category): array
+    public static function listing(Request $request, ?Category $category, ?StoreSection $section = null): array
     {
         $filters = [
             'q' => trim((string) $request->query('q')),
@@ -67,7 +69,8 @@ class ProductController extends Controller
         $matching = Product::availableInStore()
             ->when($filters['q'] !== '', fn (Builder $query) => $query->whereLike('name', "%{$filters['q']}%"))
             ->finalPriceBetween($filters['desde'], $filters['hasta'])
-            ->when($filters['ofertas'], fn (Builder $query) => $query->onSale());
+            ->when($filters['ofertas'], fn (Builder $query) => $query->onSale())
+            ->when($section, fn (Builder $query) => $query->whereRelation('category', 'section', $section));
 
         $counts = $matching->clone()
             ->groupBy('category_id')
@@ -79,9 +82,12 @@ class ProductController extends Controller
         return [
             'products' => self::sorted($products, $request->query('orden'))->paginate(24)->withQueryString(),
             'category' => $category,
+            'section' => $section,
             'filters' => $filters,
             // Se ocultan las categorías sin resultados (salvo la elegida, para poder ver que está marcada).
-            'filterCategories' => Category::inStore()->ordered()->get()
+            'filterCategories' => Category::inStore()->ordered()
+                ->when($section, fn (Builder $query) => $query->where('section', $section))
+                ->get()
                 ->each(fn (Category $item) => $item->setAttribute('matching_count', (int) ($counts[$item->id] ?? 0)))
                 ->filter(fn (Category $item) => $item->matching_count > 0 || $item->is($category))
                 ->values(),
@@ -106,8 +112,10 @@ class ProductController extends Controller
         $settings = StoreSetting::current();
 
         return view('shop.products.show', [
-            'product' => $product->load('category'),
+            'product' => $product->load(['category', 'brand']),
             'settings' => $settings,
+            // Solo las del momento de comprar (cómo comprar, pagos, envíos y cambios).
+            'faqs' => array_slice($settings->faqs(), 0, 4),
             'whatsappUrl' => $settings->productWhatsappUrl($product),
             'related' => Product::availableInStore()
                 ->whereKeyNot($product->id)

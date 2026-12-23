@@ -18,7 +18,7 @@
         </a>
 
         @if ($product->is_on_sale)
-            <span class="pointer-events-none absolute top-4 left-4 rounded-full bg-sand px-3 py-1 text-[10px] font-semibold tracking-[0.15em] text-white uppercase">Oferta</span>
+            <span class="pointer-events-none absolute top-4 left-4 rounded-full bg-sand px-3 py-1 text-[10px] font-semibold tracking-[0.15em] text-ink uppercase">Oferta</span>
         @endif
 
         {{-- Favoritos: quedan guardados en este navegador --}}

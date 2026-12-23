@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Erp;
 
+use App\Enums\StoreSection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Erp\CategoryRequest;
 use App\Models\Category;
@@ -36,6 +37,7 @@ class CategoryController extends Controller
         return view('erp.categories.create', [
             'category' => new Category([
                 'is_active' => true,
+                'section' => StoreSection::Bazaar,
                 'position' => (Category::max('position') ?? 0) + 1,
             ]),
         ]);

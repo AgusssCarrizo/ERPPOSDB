@@ -54,6 +54,11 @@ class CartController extends Controller
             ? "Ya tenés en el carrito todas las unidades que quedan de {$product->shop_name}."
             : "Agregaste {$product->shop_name} al carrito.";
 
+        // "Comprar ahora" sin JavaScript: agrega y va directo al carrito.
+        if ($request->boolean('buy_now') && ! $request->expectsJson()) {
+            return to_route('shop.cart.index');
+        }
+
         return $this->respond($request, $cart, $message);
     }
 

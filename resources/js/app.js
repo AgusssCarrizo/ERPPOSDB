@@ -779,9 +779,12 @@ Alpine.store('cart', {
 Alpine.data('addToCart', () => ({
     busy: false,
 
-    async submit() {
+    async submit(event) {
         if (this.busy) return;
         this.busy = true;
+
+        // "Comprar ahora" trae la dirección del carrito: agrega y va directo ahí.
+        const goTo = event?.submitter?.dataset.goTo;
 
         try {
             const response = await fetch(this.$root.action, {
@@ -798,6 +801,10 @@ Alpine.data('addToCart', () => ({
             const data = await response.json();
 
             if (data.count !== undefined) Alpine.store('cart').count = data.count;
+            if (response.ok && goTo) {
+                window.location = goTo;
+                return;
+            }
             Alpine.store('cart').notify(data.message ?? 'No se pudo agregar. Probá de nuevo.', !response.ok);
         } catch {
             Alpine.store('cart').notify('No se pudo agregar. Revisá tu conexión.', true);

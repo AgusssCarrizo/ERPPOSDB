@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\StoreSection;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StoreSetting;
@@ -172,10 +173,11 @@ class ShopTest extends TestCase
 
         $this->get(route('shop.products.show', $product))
             ->assertOk()
-            ->assertSee('Prensa francesa')
+            ->assertSee('<span class="italic">Prensa</span> <b>francesa</b>', false)
             ->assertSee('$12.100')
             ->assertSee('https://wa.me/5493388458046?text=', false)
             ->assertSee('Agregar al carrito')
+            ->assertSee('Comprar ahora')
             ->assertSee('Consultar por WhatsApp');
     }
 
@@ -187,7 +189,8 @@ class ShopTest extends TestCase
             ->assertOk()
             ->assertSee('Sin stock por ahora')
             ->assertSee('Consultar por WhatsApp')
-            ->assertDontSee('Agregar al carrito');
+            ->assertDontSee('Agregar al carrito')
+            ->assertDontSee('Comprar ahora');
     }
 
     public function test_unpublished_product_page_is_not_found(): void
@@ -195,5 +198,68 @@ class ShopTest extends TestCase
         $product = $this->storeProduct(['is_published' => false]);
 
         $this->get(route('shop.products.show', $product))->assertNotFound();
+    }
+
+    public function test_about_page_shows_the_original_story_until_another_is_written(): void
+    {
+        $this->get(route('shop.about'))
+            ->assertOk()
+            ->assertSee('Selah nació de un sueño simple');
+
+        StoreSetting::current()->update(['about_story' => "Primer párrafo.\r\n\r\nSegundo párrafo."]);
+
+        $this->get(route('shop.about'))
+            ->assertDontSee('Selah nació de un sueño simple')
+            ->assertSee('<p>Primer párrafo.</p>', false)
+            ->assertSee('<p>Segundo párrafo.</p>', false);
+    }
+
+    public function test_faq_answers_repeat_the_policies_from_the_erp(): void
+    {
+        StoreSetting::current()->update(['shipping_policy' => 'Enviamos solo a La Pampa.', 'returns_policy' => 'Cambios en 7 días.']);
+
+        $this->get(route('shop.faq'))
+            ->assertOk()
+            ->assertSee('id="envios"', false)
+            ->assertSee('Enviamos solo a La Pampa.')
+            ->assertSee('Cambios en 7 días.')
+            ->assertSee(route('shop.policies'));
+    }
+
+    public function test_sections_list_only_their_own_categories(): void
+    {
+        $sheets = Category::factory()->create(['name' => 'Ropa de cama', 'slug' => 'ropa-de-cama', 'section' => StoreSection::Linens]);
+        $mugs = Category::factory()->create(['name' => 'Mates', 'slug' => 'mates', 'section' => StoreSection::Bazaar]);
+        $clothes = Category::factory()->create(['name' => 'Indumentaria', 'section' => null]);
+        $sheet = $this->storeProduct(['category_id' => $sheets->id]);
+        $mug = $this->storeProduct(['category_id' => $mugs->id]);
+        $this->storeProduct(['category_id' => $clothes->id]);
+        $this->storeProduct(['category_id' => null]);
+
+        $this->get('/blanqueria')
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$sheet->id])
+            ->assertViewHas('filterCategories', fn ($categories) => $categories->pluck('id')->all() === [$sheets->id]);
+
+        $this->get('/bazar')->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$mug->id]);
+
+        // Una categoría de la otra sección se ignora en vez de mezclar productos.
+        $this->get('/blanqueria?categoria=mates')->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$sheet->id]);
+
+        // En "Todos los productos" sigue estando todo.
+        $this->get(route('shop.products.index'))->assertViewHas('products', fn ($products) => $products->total() === 4);
+    }
+
+    public function test_home_and_menu_show_only_sections_with_products(): void
+    {
+        $sheets = Category::factory()->create(['section' => StoreSection::Linens]);
+        Category::factory()->create(['section' => StoreSection::Bazaar]);
+        $this->storeProduct(['category_id' => $sheets->id]);
+
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertViewHas('sections', [StoreSection::Linens])
+            ->assertSee(route('shop.sections.show', StoreSection::Linens))
+            ->assertDontSee(route('shop.sections.show', StoreSection::Bazaar));
     }
 }

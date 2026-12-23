@@ -22,6 +22,15 @@
                 </div>
             </x-form.field>
 
+            <x-form.field label="Sección de la tienda" for="section" hint="En qué parte de la tienda online aparece." class="sm:col-span-2">
+                <select id="section" name="section" class="form-input">
+                    @foreach (\App\Enums\StoreSection::cases() as $section)
+                        <option value="{{ $section->value }}" @selected(old('section', $category->section?->value) === $section->value)>{{ $section->label() }}</option>
+                    @endforeach
+                    <option value="" @selected(old('section', $category->section?->value) === null)>Ninguna (solo en “Todos los productos”)</option>
+                </select>
+            </x-form.field>
+
             <label class="flex cursor-pointer items-start justify-between gap-4 rounded-lg border border-zinc-200 p-4 sm:col-span-2">
                 <span>
                     <span class="block text-sm font-medium">Activa</span>

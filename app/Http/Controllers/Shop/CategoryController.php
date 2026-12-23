@@ -18,8 +18,8 @@ class CategoryController extends Controller
 
         return view('shop.products.index', [
             'title' => $category->name,
-            'eyebrow' => 'Categoría',
-            ...ProductController::listing($request, $category),
+            'eyebrow' => $category->section?->label() ?? 'Categoría',
+            ...ProductController::listing($request, $category, $category->section),
         ]);
     }
 }

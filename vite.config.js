@@ -12,12 +12,12 @@ export default defineConfig({
                 bunny('Instrument Sans', {
                     weights: [400, 500, 600],
                 }),
-                // Tienda online: títulos en Playfair (con itálica) y textos en Jost.
+                // Tienda online: títulos en Playfair (con itálica) y textos en Plus Jakarta Sans.
                 bunny('Playfair Display', {
                     weights: [400, 700],
                     styles: ['normal', 'italic'],
                 }),
-                bunny('Jost', {
+                bunny('Plus Jakarta Sans', {
                     weights: [400, 500, 600, 700],
                 }),
             ],

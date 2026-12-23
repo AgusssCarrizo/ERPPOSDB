@@ -5,6 +5,8 @@
 --}}
 @php
     $onCategoryPage = request()->routeIs('shop.categories.show');
+    // Se vuelve a la sección (Blanquería / Bazar) si hay una; si no, a todos los productos.
+    $parentUrl = fn (array $query = []) => $section ? route('shop.sections.show', [$section, ...$query]) : route('shop.products.index', $query);
     $activeFilters = collect([
         'q' => $filters['q'] !== '' ? "“{$filters['q']}”" : null,
         'categoria' => ! $onCategoryPage && $category ? $category->name : null,
@@ -16,7 +18,7 @@
     // Link a una categoría conservando el resto de los filtros (sin la página: se vuelve a la 1).
     $categoryUrl = fn (?\App\Models\Category $item) => match (true) {
         $onCategoryPage && $item !== null => route('shop.categories.show', [$item, ...request()->except('page', 'categoria')]),
-        $onCategoryPage => route('shop.products.index', request()->except('page', 'categoria')),
+        $onCategoryPage => $parentUrl(request()->except('page', 'categoria')),
         default => request()->fullUrlWithQuery(['categoria' => $item?->slug, 'page' => null]),
     };
 @endphp
@@ -27,11 +29,11 @@
             <a href="{{ route('shop.home') }}" class="hover:text-ink">Inicio</a>
             <x-icon name="chevron-right" class="size-3" />
             @if ($category)
-                <a href="{{ route('shop.products.index') }}" class="hover:text-ink">Productos</a>
+                <a href="{{ $parentUrl() }}" class="hover:text-ink">{{ $section?->label() ?? 'Productos' }}</a>
                 <x-icon name="chevron-right" class="size-3" />
                 <span class="text-ink">{{ $category->name }}</span>
             @else
-                <span class="text-ink">Productos</span>
+                <span class="text-ink">{{ $section?->label() ?? 'Productos' }}</span>
             @endif
         </nav>
 
@@ -39,6 +41,9 @@
             <div>
                 <p class="shop-eyebrow">{{ $eyebrow }}</p>
                 <h1 class="mt-3 font-display text-4xl sm:text-5xl">{{ $title }}</h1>
+                @if ($section && ! $category)
+                    <p class="mt-3 text-sm text-ink/60">{{ $section->description() }}</p>
+                @endif
                 <p class="mt-2 text-sm text-ink/50">
                     {{ $products->total() }} {{ $products->total() === 1 ? 'producto' : 'productos' }}
                 </p>

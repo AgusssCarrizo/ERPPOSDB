@@ -60,6 +60,7 @@
                             <a href="{{ route('erp.products.index', ['category' => $category->id]) }}" class="text-sm text-zinc-500 hover:text-indigo-600">
                                 {{ $category->products_count }} {{ $category->products_count === 1 ? 'producto' : 'productos' }}
                             </a>
+                            <p class="mt-1.5"><span class="rounded-md bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-600" title="Sección de la tienda online">{{ $category->section?->label() ?? 'Sin sección' }}</span></p>
                         </div>
                         <div class="flex shrink-0 gap-1">
                             <a href="{{ route('erp.categories.edit', $category) }}" class="icon-btn" title="Editar">
