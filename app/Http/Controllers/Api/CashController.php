@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerMovement;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -49,6 +50,7 @@ class CashController extends Controller
                 'web_orders_count' => $report->webOrders->count(),
                 'sold' => $report->sold,
                 'web_sold' => $report->webSold(),
+                'on_account' => $report->onAccount,
                 'gross_profit' => $report->grossProfit,
                 'expenses' => $report->expensesTotal(),
                 'net_profit' => $report->netProfit(),
@@ -74,6 +76,16 @@ class CashController extends Controller
                 'amount' => (float) $payment->amount,
                 'note' => $payment->note,
             ]),
+            // Pagos y devoluciones de cuentas corrientes: van con el id del cliente, sin datos personales.
+            'customer_movements' => $report->customerMovements->map(fn (CustomerMovement $movement) => [
+                'id' => $movement->id,
+                'date' => $movement->date->toDateString(),
+                'customer_id' => $movement->customer_id,
+                'type' => $movement->type->value,
+                'method' => $movement->method->value,
+                'method_label' => $movement->method->label(),
+                'amount' => (float) $movement->amount,
+            ]),
             'sales' => $sales->map(fn (Sale $sale) => [
                 'id' => $sale->id,
                 'number' => $sale->number,
@@ -81,6 +93,8 @@ class CashController extends Controller
                 'subtotal' => (float) $sale->subtotal,
                 'discount' => (float) $sale->discount,
                 'total' => (float) $sale->total,
+                'on_account' => (float) $sale->on_account,
+                'customer_id' => $sale->customer_id,
                 'profit' => $sale->profit,
                 'change' => $sale->change,
                 'notes' => $sale->notes,

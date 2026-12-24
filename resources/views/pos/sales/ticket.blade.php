@@ -27,6 +27,9 @@
 
     <hr class="rule">
     <div class="row"><span>Venta {{ $sale->number }}</span><span>{{ $sale->created_at->format('d/m/Y H:i') }}</span></div>
+    @if ($sale->customer)
+        <div>Cliente: {{ $sale->customer->name }}</div>
+    @endif
     <hr class="rule">
 
     @foreach ($sale->items as $item)
@@ -54,6 +57,9 @@
             <div class="row muted"><span>Vuelto</span><span>{{ money($payment->change) }}</span></div>
         @endif
     @endforeach
+    @if ($sale->on_account > 0)
+        <div class="row"><span>A cuenta corriente</span><span>{{ money($sale->on_account) }}</span></div>
+    @endif
 
     <hr class="rule">
     <p class="center">¡Gracias por tu compra!</p>

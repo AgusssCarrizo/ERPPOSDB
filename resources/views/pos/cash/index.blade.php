@@ -52,6 +52,9 @@
             Vendido y ganancia incluyen {{ money($report->webSold()) }} de la tienda online ({{ $report->webOrders->count() }} {{ $report->webOrders->count() === 1 ? 'pedido cobrado' : 'pedidos cobrados' }}).
         @endif
         Ganancia de las ventas: lo vendido sin IVA menos el costo de los productos. Ganancia final: eso menos los gastos.
+        @if ($report->onAccount > 0)
+            De lo vendido, {{ money($report->onAccount) }} quedaron en cuenta corriente: cuentan como ganancia, pero esa plata todavía no entró.
+        @endif
     </p>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
@@ -170,6 +173,29 @@
                             {{ $order->customer_name }} · {{ $order->payment_method->label() }}
                         </span>
                         <span class="font-medium whitespace-nowrap tabular-nums">{{ money($order->total) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    {{-- Pagos y devoluciones de cuentas corrientes --}}
+    @if ($report->customerMovements->isNotEmpty())
+        <section class="card mt-6 overflow-hidden">
+            <header class="card-header">
+                <h2 class="font-medium">Cuentas corrientes de clientes</h2>
+                <p class="text-sm text-zinc-500">Pagos de deudas y señas. Suman plata, pero no ganancia: esa se cuenta al vender.</p>
+            </header>
+            <ul class="divide-y divide-zinc-100 text-sm">
+                @foreach ($report->customerMovements as $movement)
+                    @php $isRefund = $movement->type === \App\Enums\CustomerMovementType::Refund; @endphp
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <span class="text-zinc-600">
+                            <span class="tabular-nums">{{ $movement->date->format('d/m/Y') }}</span> ·
+                            <a href="{{ route('erp.customers.show', $movement->customer) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $movement->customer->name }}</a>
+                            · {{ $movement->type->label() }} · {{ $movement->method->label() }}
+                        </span>
+                        <span @class(['font-medium whitespace-nowrap tabular-nums', 'text-rose-600' => $isRefund])>{{ $signed($isRefund ? -$movement->amount : (float) $movement->amount) }}</span>
                     </li>
                 @endforeach
             </ul>

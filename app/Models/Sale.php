@@ -7,12 +7,13 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Venta del mostrador. Se registra con App\Services\Selling y no se edita.
  */
-#[Fillable(['subtotal', 'discount', 'total', 'notes'])]
+#[Fillable(['customer_id', 'subtotal', 'discount', 'total', 'on_account', 'notes'])]
 class Sale extends Model
 {
     protected function casts(): array
@@ -21,7 +22,16 @@ class Sale extends Model
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
             'total' => 'decimal:2',
+            'on_account' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Solo si se eligió un cliente al vender (obligatorio si algo queda en cuenta corriente).
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 
     public function items(): HasMany

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Pos;
 
 use App\Enums\SalePaymentMethod;
+use App\Models\Backorder;
 use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,6 +27,8 @@ class SaleRequest extends FormRequest
      */
     public function rules(): array
     {
+        $onAccount = (float) $this->input('on_account') > 0;
+
         return [
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => [
@@ -34,7 +37,11 @@ class SaleRequest extends FormRequest
             ],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
-            'payments' => ['required', 'array', 'min:1', 'max:4'],
+            'customer_id' => [Rule::requiredIf($onAccount), 'nullable', 'integer', Rule::exists('customers', 'id')],
+            'on_account' => ['nullable', 'numeric', 'min:0'],
+            'backorder_id' => ['nullable', 'integer'],
+            // Si todo queda en cuenta corriente, no hay pagos.
+            'payments' => [Rule::requiredIf(! $onAccount), 'nullable', 'array', 'max:4'],
             'payments.*.method' => ['required', Rule::enum(SalePaymentMethod::class)],
             'payments.*.amount' => ['required', 'numeric', 'min:0.01'],
             'payments.*.tendered' => ['nullable', 'numeric', 'min:0'],
@@ -43,7 +50,8 @@ class SaleRequest extends FormRequest
     }
 
     /**
-     * Controles que dependen de la base: que haya stock y que el "paga con" alcance.
+     * Controles que dependen de la base: que haya stock, que el "paga con" alcance y que el encargo
+     * sea de ese cliente, siga pendiente y su producto esté en la venta.
      */
     public function after(): array
     {
@@ -71,7 +79,15 @@ class SaleRequest extends FormRequest
                     }
                 }
 
-                foreach ($this->input('payments') as $index => $payment) {
+                if ($this->filled('backorder_id')) {
+                    $backorder = $this->backorder();
+
+                    if (! $backorder || ! in_array($backorder->product_id, array_map(intval(...), array_column($items, 'product_id')), true)) {
+                        $validator->errors()->add('backorder_id', 'Ese encargo ya no está pendiente o no corresponde a esta venta. Recargá la pantalla.');
+                    }
+                }
+
+                foreach ($this->input('payments') ?? [] as $index => $payment) {
                     $tendered = $payment['tendered'] ?? null;
 
                     if ($tendered !== null && $tendered !== '' && (float) $tendered < (float) $payment['amount']) {
@@ -80,6 +96,16 @@ class SaleRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * El encargo que se entrega con esta venta, si sigue pendiente y es de este cliente.
+     */
+    public function backorder(): ?Backorder
+    {
+        return $this->filled('backorder_id')
+            ? Backorder::query()->waiting()->where('customer_id', $this->input('customer_id'))->find($this->input('backorder_id'))
+            : null;
     }
 
     /**
@@ -93,7 +119,7 @@ class SaleRequest extends FormRequest
             'method' => SalePaymentMethod::from($payment['method']),
             'amount' => round((float) $payment['amount'], 2),
             'tendered' => isset($payment['tendered']) && $payment['tendered'] !== '' ? round((float) $payment['tendered'], 2) : null,
-        ], array_values($this->validated('payments')));
+        ], array_values($this->validated('payments') ?? []));
     }
 
     public function messages(): array
@@ -106,7 +132,8 @@ class SaleRequest extends FormRequest
             'items.*.quantity.min' => 'La cantidad tiene que ser al menos 1.',
             'items.*.quantity.integer' => 'La cantidad tiene que ser un número entero.',
             'payments.required' => 'Elegí cómo paga el cliente.',
-            'payments.min' => 'Elegí cómo paga el cliente.',
+            'customer_id.required' => 'Para dejar plata a cuenta, elegí el cliente.',
+            'customer_id.exists' => 'Ese cliente ya no existe.',
             'payments.max' => 'Se puede dividir el pago en hasta 4 partes.',
             'payments.*.method.required' => 'Elegí el medio de pago.',
             'payments.*.amount.min' => 'Cada pago tiene que ser mayor a cero.',
@@ -122,6 +149,8 @@ class SaleRequest extends FormRequest
         return [
             'items.*.quantity' => 'cantidad',
             'discount' => 'descuento',
+            'customer_id' => 'cliente',
+            'on_account' => 'cuenta corriente',
             'payments.*.method' => 'medio de pago',
             'payments.*.amount' => 'importe',
             'payments.*.tendered' => 'paga con',

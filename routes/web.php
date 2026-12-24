@@ -2,8 +2,11 @@
 
 use App\Enums\StoreSection;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Erp\BackorderController;
 use App\Http\Controllers\Erp\CatalogController;
 use App\Http\Controllers\Erp\CategoryController;
+use App\Http\Controllers\Erp\CustomerController;
+use App\Http\Controllers\Erp\CustomerMovementController;
 use App\Http\Controllers\Erp\InventoryController;
 use App\Http\Controllers\Erp\OrderController;
 use App\Http\Controllers\Erp\OrderPaymentController;
@@ -141,6 +144,18 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
         ->parameters(['compras' => 'purchase'])
         ->names('purchases');
     Route::post('compras/items/{item}/precio', PurchasePriceReviewController::class)->name('purchases.price-review');
+
+    Route::resource('clientes', CustomerController::class)
+        ->parameters(['clientes' => 'customer'])
+        ->names('customers');
+    Route::get('clientes/{customer}/movimientos/nuevo', [CustomerMovementController::class, 'create'])->name('customers.movements.create');
+    Route::post('clientes/{customer}/movimientos', [CustomerMovementController::class, 'store'])->name('customers.movements.store');
+
+    // Encargos: productos que un cliente espera y todavía no están en stock
+    Route::get('encargos', [BackorderController::class, 'index'])->name('backorders.index');
+    Route::get('encargos/nuevo', [BackorderController::class, 'create'])->name('backorders.create');
+    Route::post('encargos', [BackorderController::class, 'store'])->name('backorders.store');
+    Route::patch('encargos/{backorder}', [BackorderController::class, 'update'])->name('backorders.update');
 
     Route::get('catalogo', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('catalogo/pdf', [CatalogController::class, 'pdf'])->name('catalog.pdf');

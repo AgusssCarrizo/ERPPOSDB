@@ -320,15 +320,21 @@ const normalize = (text) =>
 
 let paymentKey = 0;
 
-Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
+Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId, customerUrl, backorder }) => ({
     products, // [{ id, category_id, name, sku, barcode, price, stock, image }]
     methods, // [{ value, label, icon, givesChange }]
+    customers, // [{ id, name, origin, detail, balance }] (balance > 0 = debe, < 0 = a favor)
+    customerId: null,
+    customerQuery: '',
+    customerOpen: false,
+    creatingCustomer: false,
+    backorder, // encargo que se viene a entregar: { id, customer_id, product_id, quantity } o null
     query: '',
     categoryId: null,
     cart: [], // [{ product_id, name, price, quantity, stock }]
     discountMode: '$', // '$' | '%'
     discountValue: '',
-    method: null, // medio elegido cuando se paga con uno solo
+    method: null, // medio elegido cuando se paga con uno solo ('account' = todo a cuenta corriente)
     tendered: '', // "paga con" (efectivo)
     split: false,
     splitPayments: [], // [{ key, method, amount }]
@@ -339,10 +345,23 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
     lastSale: null, // respuesta del servidor al cobrar
 
     init() {
-        // Con el pago dividido en una sola línea, si cambia el total la línea lo acompaña.
-        this.$watch('total', (total) => {
-            if (this.split && this.splitPayments.length === 1) this.splitPayments[0].amount = total;
+        // Con el pago dividido en una sola línea, si cambia el total la línea lo acompaña
+        // (salvo que hayan escrito otro importe: ahí el cliente paga solo una parte).
+        this.$watch('total', (total, previous) => {
+            if (this.split && this.splitPayments.length === 1 && Number(this.splitPayments[0].amount) === previous) {
+                this.splitPayments[0].amount = total;
+            }
         });
+
+        if (customerId) this.setCustomer(customerId);
+
+        // Entrega de un encargo: el producto ya viene en el carrito.
+        const product = this.backorder && this.products.find((item) => item.id === this.backorder.product_id);
+        if (product) {
+            this.add(product);
+            const line = this.cart.find((item) => item.product_id === product.id);
+            if (line) line.quantity = Math.min(this.backorder.quantity, product.stock);
+        }
     },
 
     // --- Productos -----------------------------------------------------
@@ -397,6 +416,77 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
         return this.cart.find((item) => item.product_id === product.id)?.quantity ?? 0;
     },
 
+    // --- Cliente -------------------------------------------------------
+
+    get customer() {
+        return this.customers.find((customer) => customer.id === this.customerId) ?? null;
+    },
+
+    get customerResults() {
+        const terms = normalize(this.customerQuery).split(/\s+/).filter(Boolean);
+
+        return this.customers
+            .filter((customer) => {
+                const haystack = normalize(`${customer.name} ${customer.detail}`);
+
+                return terms.every((term) => haystack.includes(term));
+            })
+            .slice(0, 8);
+    },
+
+    setCustomer(id) {
+        this.customerId = id;
+        this.customerQuery = '';
+        this.customerOpen = false;
+        this.errors = {};
+        // Sin cliente no se puede dejar nada a cuenta.
+        if (!this.customer && this.method === 'account') this.method = null;
+    },
+
+    // Alta rápida desde el mostrador: solo el nombre; el resto se completa después en Clientes.
+    async createCustomer() {
+        if (this.creatingCustomer) return;
+        this.creatingCustomer = true;
+
+        try {
+            const response = await fetch(customerUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({ name: this.customerQuery.trim(), origin: 'store' }),
+            });
+            const data = await response.json();
+
+            if (!response.ok) return this.flash(data.message ?? 'No se pudo crear el cliente.');
+
+            this.customers.push(data);
+            this.setCustomer(data.id);
+        } catch {
+            this.flash('Error de conexión. No se creó el cliente.');
+        } finally {
+            this.creatingCustomer = false;
+        }
+    },
+
+    balanceText(balance) {
+        const amount = round2(balance ?? 0);
+        if (amount === 0) return 'al día';
+
+        return amount > 0 ? `debe ${this.money(amount)}` : `${this.money(-amount)} a favor`;
+    },
+
+    // El encargo se cierra solo si se le vende ese producto a ese cliente.
+    get deliversBackorder() {
+        return Boolean(
+            this.backorder &&
+            this.customerId === this.backorder.customer_id &&
+            this.cart.some((line) => line.product_id === this.backorder.product_id),
+        );
+    },
+
     // --- Carrito -------------------------------------------------------
 
     increment(line) {
@@ -423,7 +513,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
         this.cart = [];
         this.discountValue = '';
         this.notes = '';
-        this.errors = {};
+        this.setCustomer(null);
         this.resetPayment();
     },
 
@@ -460,11 +550,11 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
 
     pick(value) {
         this.method = value;
-        if (!this.methodInfo(value).givesChange) this.tendered = '';
+        if (!this.methodInfo(value)?.givesChange) this.tendered = '';
     },
 
     get isCash() {
-        return !this.split && this.method && this.methodInfo(this.method).givesChange;
+        return !this.split && this.method && this.methodInfo(this.method)?.givesChange;
     },
 
     // Con cuánto puede pagar: billetes redondos por encima del total.
@@ -488,8 +578,17 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
 
     startSplit() {
         this.split = true;
-        this.splitPayments = [{ key: paymentKey++, method: this.method ?? 'cash', amount: this.total }];
+        this.splitPayments = [{ key: paymentKey++, method: this.methodInfo(this.method)?.value ?? 'cash', amount: this.total }];
         this.tendered = '';
+    },
+
+    // Descuenta lo que el cliente tiene a favor (ej.: la seña) y deja para cobrar la diferencia.
+    useCredit() {
+        const credit = -this.customer.balance;
+        if (credit >= this.total) return this.pick('account');
+
+        this.startSplit();
+        this.splitPayments[0].amount = round2(this.total - credit);
     },
 
     stopSplit() {
@@ -517,6 +616,14 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
         return round2(this.total - this.paid);
     },
 
+    // Lo que no se paga ahora y va a la cuenta corriente del cliente.
+    get onAccount() {
+        if (!this.customer) return 0;
+        if (this.split) return Math.max(0, this.remaining);
+
+        return this.method === 'account' ? this.total : 0;
+    },
+
     resetPayment() {
         this.method = null;
         this.tendered = '';
@@ -528,7 +635,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
             return this.splitPayments.map(({ method, amount }) => ({ method, amount: Number(amount) || 0 }));
         }
 
-        if (!this.method) return [];
+        if (!this.method || this.method === 'account') return [];
 
         return [{ method: this.method, amount: this.total, tendered: this.isCash && this.tendered !== '' ? Number(this.tendered) : null }];
     },
@@ -537,13 +644,21 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
     get blocker() {
         if (!this.cart.length) return 'Agregá productos';
         if (!(this.total > 0)) return 'El total tiene que ser mayor a cero';
-        if (!this.payments.length) return 'Elegí cómo paga';
-        if (this.split && Math.abs(this.remaining) >= 0.01) {
+        if (!this.payments.length && !this.onAccount) return 'Elegí cómo paga';
+        if (this.payments.some((payment) => !(payment.amount > 0))) return 'Poné cuánto paga';
+        if (this.split && !this.onAccount && Math.abs(this.remaining) >= 0.01) {
             return this.remaining > 0 ? `Faltan ${this.money(this.remaining)}` : `Sobran ${this.money(-this.remaining)}`;
         }
         if (this.missingCash !== null) return `Con lo que paga no alcanza`;
 
         return null;
+    },
+
+    get chargeLabel() {
+        if (!this.onAccount) return `Cobrar ${this.money(this.total)}`;
+        if (!this.payments.length) return `Dejar ${this.money(this.onAccount)} a cuenta`;
+
+        return `Cobrar ${this.money(this.paid)} y dejar ${this.money(this.onAccount)} a cuenta`;
     },
 
     async charge() {
@@ -564,6 +679,9 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
                     items: this.cart.map(({ product_id, quantity }) => ({ product_id, quantity })),
                     discount: this.discount,
                     payments: this.payments,
+                    customer_id: this.customerId,
+                    on_account: this.onAccount,
+                    backorder_id: this.deliversBackorder ? this.backorder.id : null,
                     notes: this.notes || null,
                 }),
             });
@@ -579,6 +697,9 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl }) => ({
                 const product = this.products.find((item) => item.id === Number(id));
                 if (product) product.stock = stock;
             });
+
+            if (data.customer && this.customer) this.customer.balance = data.customer.balance;
+            if (this.deliversBackorder) this.backorder = null;
 
             this.lastSale = data;
             this.clearCart();

@@ -7,6 +7,10 @@
             products: @js($products),
             methods: @js(collect($methods)->map(fn ($method) => ['value' => $method->value, 'label' => $method->shortLabel(), 'icon' => $method->icon(), 'givesChange' => $method->givesChange()])),
             storeUrl: @js(route('pos.sales.store')),
+            customers: @js($customers),
+            customerId: @js($customerId),
+            customerUrl: @js(route('erp.customers.store')),
+            backorder: @js($backorder),
          })"
          @keydown.window.f2.prevent="$refs.search.focus()"
          @keydown.window.f9.prevent="charge()"
@@ -75,6 +79,47 @@
                     <button type="button" x-show="cart.length" x-cloak @click="clearCart" class="text-sm text-zinc-500 hover:text-rose-600">Vaciar</button>
                 </header>
 
+                {{-- Cliente (opcional; hace falta para dejar algo a cuenta) --}}
+                <div class="border-b border-zinc-200 px-4 py-3">
+                    <template x-if="customer">
+                        <div class="flex items-center justify-between gap-3 text-sm">
+                            <div class="min-w-0">
+                                <p class="truncate font-medium" x-text="customer.name"></p>
+                                <p class="text-xs text-zinc-500">
+                                    <span x-text="customer.origin"></span> ·
+                                    <span class="tabular-nums" :class="customer.balance > 0 ? 'text-rose-600' : (customer.balance < 0 ? 'text-emerald-700' : '')" x-text="balanceText(customer.balance)"></span>
+                                </p>
+                                <p x-show="deliversBackorder" class="text-xs font-medium text-indigo-600">Entrega su encargo</p>
+                            </div>
+                            <button type="button" @click="setCustomer(null)" class="icon-btn size-7" title="Quitar cliente"><x-icon name="x" class="size-4" /></button>
+                        </div>
+                    </template>
+                    <template x-if="!customer">
+                        <div class="relative" @click.outside="customerOpen = false">
+                            <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400"><x-icon name="users" class="size-4" /></span>
+                            <input type="search" x-model="customerQuery" @focus="customerOpen = true" @input="customerOpen = true" @keydown.escape="customerOpen = false"
+                                   @keydown.enter.prevent="customerResults.length === 1 && setCustomer(customerResults[0].id)"
+                                   autocomplete="off" class="form-input pl-9 text-sm" placeholder="Cliente (opcional)" aria-label="Cliente">
+                            <div x-show="customerOpen" x-cloak class="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-lg border border-zinc-200 bg-white py-1 text-sm shadow-lg">
+                                <template x-for="option in customerResults" :key="option.id">
+                                    <button type="button" @click="setCustomer(option.id)" class="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-zinc-50">
+                                        <span class="min-w-0">
+                                            <span class="block truncate font-medium" x-text="option.name"></span>
+                                            <span class="block truncate text-xs text-zinc-500" x-text="[option.origin, option.detail].filter(Boolean).join(' · ')"></span>
+                                        </span>
+                                        <span x-show="option.balance > 0" class="text-xs whitespace-nowrap text-rose-600 tabular-nums" x-text="`debe ${money(option.balance)}`"></span>
+                                    </button>
+                                </template>
+                                <button type="button" x-show="customerQuery.trim()" @click="createCustomer" :disabled="creatingCustomer"
+                                        class="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-indigo-600 hover:bg-indigo-50">
+                                    <x-icon name="plus" class="size-4" /> <span x-text="`Crear «${customerQuery.trim()}» (cliente del local)`"></span>
+                                </button>
+                                <p x-show="!customerQuery.trim() && !customerResults.length" class="px-3 py-2 text-zinc-500">Escribí un nombre para crear el primero.</p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
                 {{-- Líneas --}}
                 <div class="max-h-[40vh] divide-y divide-zinc-100 overflow-y-auto">
                     <template x-for="(line, index) in cart" :key="line.product_id">
@@ -138,7 +183,16 @@
                                         <x-icon :name="$method->icon()" class="size-5" /> {{ $method->shortLabel() }}
                                     </button>
                                 @endforeach
+                                <button type="button" x-show="customer" x-cloak @click="pick('account')"
+                                        class="col-span-2 flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition"
+                                        :class="method === 'account' ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'">
+                                    <x-icon name="users" class="size-5" /> Todo a cuenta corriente
+                                </button>
                             </div>
+
+                            <button type="button" x-show="customer && customer.balance < 0 && total > 0" x-cloak @click="useCredit"
+                                    class="w-full rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+                                    x-text="customer ? `Usar los ${money(-customer.balance)} que tiene a favor` : ''"></button>
 
                             {{-- Efectivo: con cuánto paga y vuelto --}}
                             <div x-show="isCash" x-cloak class="space-y-2">
@@ -160,7 +214,7 @@
                             </div>
 
                             <button type="button" @click="startSplit" x-show="cart.length" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">
-                                Dividir el pago (ej.: parte efectivo, parte tarjeta)
+                                <span x-text="customer ? 'Paga una parte, o dividir en varios medios' : 'Dividir el pago (ej.: parte efectivo, parte tarjeta)'"></span>
                             </button>
                         </div>
                     </template>
@@ -187,10 +241,20 @@
                                 <button type="button" @click="addSplitPayment" x-show="splitPayments.length < 4" class="inline-flex items-center gap-1 font-medium text-indigo-600 hover:text-indigo-500">
                                     <x-icon name="plus" class="size-4" /> Otro medio
                                 </button>
-                                <span class="tabular-nums" :class="Math.abs(remaining) < 0.01 ? 'text-emerald-700' : 'font-medium text-rose-600'"
+                                <span x-show="onAccount > 0" class="font-medium text-amber-700 tabular-nums" x-text="`A cuenta: ${money(onAccount)}`"></span>
+                                <span x-show="!(onAccount > 0)" class="tabular-nums" :class="Math.abs(remaining) < 0.01 ? 'text-emerald-700' : 'font-medium text-rose-600'"
                                       x-text="Math.abs(remaining) < 0.01 ? 'Cubre el total ✓' : (remaining > 0 ? `Faltan ${money(remaining)}` : `Sobran ${money(-remaining)}`)"></span>
                             </div>
+                            <p x-show="customer" class="text-xs text-zinc-500">Poné cuánto paga ahora: el resto va a su cuenta corriente.</p>
                             <button type="button" @click="stopSplit" class="text-sm text-zinc-500 hover:text-zinc-900">Pagar con un solo medio</button>
+                        </div>
+                    </template>
+
+                    {{-- Cómo queda la cuenta del cliente --}}
+                    <template x-if="customer && onAccount > 0">
+                        <div class="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                            <span>Después de esta venta</span>
+                            <span class="font-semibold tabular-nums" x-text="balanceText(customer.balance + onAccount)"></span>
                         </div>
                     </template>
 
@@ -204,7 +268,7 @@
 
                     <button type="button" @click="charge" :disabled="blocker !== null || saving"
                             class="btn-primary w-full py-3 text-base disabled:cursor-not-allowed disabled:opacity-50">
-                        <span x-show="!saving" x-text="blocker ?? `Cobrar ${money(total)}`"></span>
+                        <span x-show="!saving" x-text="blocker ?? chargeLabel"></span>
                         <span x-show="saving" x-cloak>Registrando…</span>
                     </button>
                     <p class="text-center text-xs text-zinc-400">F2 buscar · F9 cobrar</p>
@@ -216,12 +280,17 @@
         <div x-show="lastSale" x-cloak x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-zinc-900/50 p-4" @keydown.escape.window="lastSale && newSale()">
             <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl" @click.outside="newSale">
                 <span class="mx-auto grid size-12 place-items-center rounded-full bg-emerald-100 text-emerald-600"><x-icon name="check" class="size-6" /></span>
-                <h2 class="mt-4 text-lg font-semibold">Venta <span class="font-mono" x-text="lastSale?.number"></span> cobrada</h2>
+                <h2 class="mt-4 text-lg font-semibold">Venta <span class="font-mono" x-text="lastSale?.number"></span> registrada</h2>
                 <p class="mt-1 text-sm text-zinc-500">Total <span class="font-medium text-zinc-900 tabular-nums" x-text="money(lastSale?.total)"></span></p>
 
                 <div x-show="lastSale?.change > 0" class="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-emerald-800">
                     <p class="text-sm font-medium">Vuelto</p>
                     <p class="text-3xl font-semibold tabular-nums" x-text="money(lastSale?.change)"></p>
+                </div>
+
+                <div x-show="lastSale?.on_account > 0" class="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    <p>A cuenta de <span class="font-medium" x-text="lastSale?.customer?.name"></span>: <span class="font-semibold tabular-nums" x-text="money(lastSale?.on_account)"></span></p>
+                    <p class="mt-0.5 text-xs">Su saldo: <span class="tabular-nums" x-text="balanceText(lastSale?.customer?.balance)"></span></p>
                 </div>
 
                 <div class="mt-6 grid gap-2">

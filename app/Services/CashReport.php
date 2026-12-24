@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Enums\CustomerMovementType;
 use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\SalePaymentMethod;
+use App\Models\CustomerMovement;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\Sale;
@@ -17,9 +19,11 @@ use Illuminate\Support\Collection;
  * Suma las ventas del mostrador y los pedidos web cobrados (en la fecha del cobro).
  *
  * Son dos cuentas distintas:
- *  - Plata (byMethod): cobros menos gastos y pagos a proveedores que salieron de la caja.
+ *  - Plata (byMethod): cobros (del mostrador y de cuentas corrientes) menos gastos, pagos a proveedores
+ *    que salieron de la caja y devoluciones a clientes.
  *  - Ganancia: ventas sin IVA menos el costo de lo vendido, menos los gastos. Los pagos a
  *    proveedores NO se restan acá, porque esa mercadería ya se descuenta como costo al venderla.
+ *    Lo que queda en cuenta corriente ya cuenta como ganancia al vender; cuando el cliente lo paga, solo entra la plata.
  */
 class CashReport
 {
@@ -32,10 +36,16 @@ class CashReport
     /** @var Collection<int, Order> pedidos web cobrados en el período */
     public readonly Collection $webOrders;
 
+    /** @var Collection<int, CustomerMovement> Pagos y devoluciones de clientes */
+    public readonly Collection $customerMovements;
+
     /** Ventas del mostrador (los pedidos web se cuentan aparte). */
     public readonly int $salesCount;
 
     public readonly float $sold;
+
+    /** Parte de lo vendido que quedó en cuenta corriente */
+    public readonly float $onAccount;
 
     public readonly float $grossProfit;
 
@@ -57,6 +67,7 @@ class CashReport
             ->get();
 
         $this->sold = round((float) $sales->sum('total') + $this->webSold(), 2);
+        $this->onAccount = round((float) $sales->sum('on_account'), 2);
         $this->grossProfit = round((float) $sales->sum('profit') + (float) $this->webOrders->sum('profit'), 2);
 
         // Lo cobrado por medio de pago (el efectivo ya sin el vuelto).
@@ -80,6 +91,16 @@ class CashReport
         $this->supplierPayments = SupplierPayment::query()
             ->with('supplier')
             ->where('from_register', true)
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->latest('date')
+            ->latest('id')
+            ->get();
+
+        // Las deudas cargadas a mano no mueven plata, así que no van.
+        $this->customerMovements = CustomerMovement::query()
+            ->with('customer')
+            ->whereIn('type', array_filter(CustomerMovementType::cases(), fn (CustomerMovementType $type) => $type->movesMoney()))
             ->whereDate('date', '>=', $from)
             ->whereDate('date', '<=', $to)
             ->latest('date')
@@ -120,7 +141,7 @@ class CashReport
         }
 
         foreach (PaymentMethod::cases() as $method) {
-            if (isset($this->collected[$method->value]) || $this->paidWith($method->value) > 0) {
+            if ($this->paidWith($method->value) > 0 || $this->collectedWith($method->value) > 0) {
                 $labels[$method->value] ??= $method->label();
             }
         }
@@ -128,7 +149,7 @@ class CashReport
         $rows = [];
 
         foreach ($labels as $value => $label) {
-            $in = round($this->collected[$value] ?? 0, 2);
+            $in = $this->collectedWith($value);
             $out = $this->paidWith($value);
             $rows[] = ['label' => $label, 'in' => $in, 'out' => $out, 'balance' => round($in - $out, 2)];
         }
@@ -157,13 +178,28 @@ class CashReport
     }
 
     /**
-     * Lo que se pagó con un medio: gastos + pagos a proveedores desde la caja (siempre en efectivo).
+     * Lo que entró por un medio: ventas del mostrador + pagos de cuentas corrientes de clientes.
+     */
+    private function collectedWith(string $method): float
+    {
+        return round(($this->collected[$method] ?? 0) + $this->customerMoney(CustomerMovementType::Payment, $method), 2);
+    }
+
+    private function customerMoney(CustomerMovementType $type, string $method): float
+    {
+        return (float) $this->customerMovements
+            ->filter(fn (CustomerMovement $movement) => $movement->type === $type && $movement->method->value === $method)
+            ->sum('amount');
+    }
+
+    /**
+     * Lo que se pagó con un medio: gastos + pagos a proveedores desde la caja (siempre en efectivo) + devoluciones a clientes.
      */
     private function paidWith(string $method): float
     {
         $expenses = $this->expenses->filter(fn (Expense $expense) => $expense->method->value === $method)->sum('amount');
         $suppliers = $this->supplierPayments->filter(fn (SupplierPayment $payment) => $payment->method->value === $method)->sum('amount');
 
-        return round((float) $expenses + (float) $suppliers, 2);
+        return round((float) $expenses + (float) $suppliers + $this->customerMoney(CustomerMovementType::Refund, $method), 2);
     }
 }

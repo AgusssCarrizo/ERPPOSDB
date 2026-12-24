@@ -4,8 +4,11 @@ namespace App\Http\Controllers\Pos;
 
 use App\Enums\SalePaymentMethod;
 use App\Http\Controllers\Controller;
+use App\Models\Backorder;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Product;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
@@ -13,8 +16,13 @@ use Illuminate\View\View;
  */
 class PosController extends Controller
 {
-    public function __invoke(): View
+    /**
+     * Puede abrirse con un cliente ya elegido (?cliente=) o para entregar un encargo (?encargo=).
+     */
+    public function __invoke(Request $request): View
     {
+        $backorder = Backorder::query()->waiting()->whereNotNull('product_id')->find($request->integer('encargo'));
+
         // Se cargan todos los productos activos de una vez: la búsqueda en pantalla es instantánea
         // y funciona igual con el lector de código de barras.
         $products = Product::query()
@@ -36,6 +44,13 @@ class PosController extends Controller
             'products' => $products,
             'categories' => Category::ordered()->whereIn('id', $products->pluck('category_id'))->get(['id', 'name']),
             'methods' => SalePaymentMethod::cases(),
+            'customers' => Customer::query()
+                ->withBalance()
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Customer $customer) => $customer->forPos()),
+            'customerId' => $backorder?->customer_id ?? ($request->integer('cliente') ?: null),
+            'backorder' => $backorder?->only(['id', 'customer_id', 'product_id', 'quantity']),
         ]);
     }
 }

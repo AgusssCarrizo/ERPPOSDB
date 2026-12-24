@@ -91,17 +91,10 @@ class Order extends Model
     }
 
     /**
-     * Link para escribirle al cliente desde el ERP. El teléfono lo escribe como quiere
-     * ("03388 458046", "+54 9 3388…"): wa.me necesita solo dígitos con el 549 de Argentina adelante.
+     * Link para escribirle al cliente desde el ERP.
      */
     public function customerWhatsappUrl(): ?string
     {
-        $number = ltrim((string) preg_replace('/\D/', '', $this->customer_phone), '0');
-
-        if ($number === '') {
-            return null;
-        }
-
-        return 'https://wa.me/'.(str_starts_with($number, '54') ? $number : "549{$number}");
+        return whatsapp_url($this->customer_phone);
     }
 }

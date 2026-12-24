@@ -11,7 +11,9 @@
             ['label' => 'Inventario', 'icon' => 'archive', 'route' => 'erp.inventory.index', 'active' => 'erp.inventory.*'],
             ['label' => 'Compras', 'icon' => 'truck', 'route' => 'erp.purchases.index', 'active' => 'erp.purchases.*'],
             ['label' => 'Proveedores', 'icon' => 'users', 'route' => 'erp.suppliers.index', 'active' => 'erp.suppliers.*'],
-            ['label' => 'Clientes', 'icon' => 'users', 'route' => null],
+            ['label' => 'Clientes', 'icon' => 'users', 'route' => 'erp.customers.index', 'active' => 'erp.customers.*'],
+            // El número avisa cuántos encargos ya se pueden entregar.
+            ['label' => 'Encargos', 'icon' => 'archive', 'route' => 'erp.backorders.index', 'active' => 'erp.backorders.*', 'badge' => \App\Models\Backorder::query()->ready()->count()],
         ],
         'Punto de venta' => [
             ['label' => 'Vender', 'icon' => 'calculator', 'route' => 'pos.index'],

@@ -25,6 +25,10 @@
         @endforeach
     </div>
 
+    @if ($stats['on_account'] > 0)
+        <p class="mt-2 text-xs text-zinc-500">De lo vendido, {{ money($stats['on_account']) }} quedaron en cuenta corriente de clientes.</p>
+    @endif
+
     <form method="GET" class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <label class="flex items-center gap-2 text-sm text-zinc-500">
             Desde <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-input w-auto" onchange="this.form.submit()">
@@ -69,6 +73,9 @@
                             <tr class="hover:bg-zinc-50/70">
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <a href="{{ route('pos.sales.show', $sale) }}" class="font-mono font-medium text-zinc-900 hover:text-indigo-600">{{ $sale->number }}</a>
+                                    @if ($sale->customer)
+                                        <span class="block text-xs text-zinc-500">{{ $sale->customer->name }}</span>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="px-4 py-3">
@@ -79,6 +86,9 @@
                                                 {{ $payment->method->shortLabel() }}
                                             </span>
                                         @endforeach
+                                        @if ($sale->on_account > 0)
+                                            <span class="inline-flex items-center rounded-md bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-rose-600/20 ring-inset" title="{{ money($sale->on_account) }}">A cuenta</span>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-4 py-3 text-right tabular-nums">{{ (int) $sale->units }}</td>

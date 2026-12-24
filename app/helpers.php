@@ -29,3 +29,21 @@ if (! function_exists('shop_price')) {
         return '$'.number_format(round((float) $amount), 0, ',', '.');
     }
 }
+
+if (! function_exists('whatsapp_url')) {
+    /**
+     * Link para escribirle a alguien por WhatsApp. El teléfono puede estar escrito de cualquier forma
+     * ("03388 458046", "+54 9 3388…"): wa.me necesita solo dígitos con el 549 de Argentina adelante.
+     */
+    function whatsapp_url(?string $phone, ?string $message = null): ?string
+    {
+        $number = ltrim((string) preg_replace('/\D/', '', (string) $phone), '0');
+
+        if ($number === '') {
+            return null;
+        }
+
+        return 'https://wa.me/'.(str_starts_with($number, '54') ? $number : "549{$number}")
+            .($message ? '?text='.rawurlencode($message) : '');
+    }
+}

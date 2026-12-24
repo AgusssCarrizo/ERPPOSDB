@@ -10,7 +10,12 @@
             <a href="{{ route('pos.sales.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight">Venta <span class="font-mono">{{ $sale->number }}</span></h1>
-                <p class="text-sm text-zinc-500">{{ $sale->created_at->format('d/m/Y H:i') }}</p>
+                <p class="text-sm text-zinc-500">
+                    {{ $sale->created_at->format('d/m/Y H:i') }}
+                    @if ($sale->customer)
+                        · <a href="{{ route('erp.customers.show', $sale->customer) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $sale->customer->name }}</a>
+                    @endif
+                </p>
             </div>
         </div>
         <a href="{{ route('pos.sales.ticket', ['sale' => $sale, 'imprimir' => 1]) }}" target="_blank" class="btn-secondary"><x-icon name="printer" class="size-4" /> Imprimir ticket</a>
@@ -75,6 +80,12 @@
                         @endif
                     </div>
                 @endforeach
+                @if ($sale->on_account > 0)
+                    <p class="mt-2 flex justify-between text-sm">
+                        <span class="flex items-center gap-2 text-zinc-600"><x-icon name="users" class="size-4 text-zinc-400" /> A cuenta corriente</span>
+                        <span class="font-medium text-rose-600 tabular-nums">{{ money($sale->on_account) }}</span>
+                    </p>
+                @endif
             </div>
             <div class="border-t border-zinc-200 p-5 text-sm">
                 <p class="flex justify-between">

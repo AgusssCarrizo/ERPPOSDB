@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Pos;
 use App\Enums\SalePaymentMethod;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Pos\SaleRequest;
+use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Services\Selling;
@@ -25,7 +26,7 @@ class SaleController extends Controller
             : ['from' => today()->toDateString(), 'to' => today()->toDateString()];
 
         $sales = Sale::query()
-            ->with('payments')
+            ->with(['payments', 'customer'])
             ->withSum('items as units', 'quantity')
             ->filter($filters)
             ->latest()
@@ -48,6 +49,7 @@ class SaleController extends Controller
             'stats' => [
                 'count' => Sale::filter($filters)->count(),
                 'total' => (float) Sale::filter($filters)->sum('total'),
+                'on_account' => (float) Sale::filter($filters)->sum('on_account'),
             ],
         ]);
     }
@@ -57,11 +59,16 @@ class SaleController extends Controller
      */
     public function store(SaleRequest $request, Selling $selling): JsonResponse
     {
+        $customer = Customer::find($request->validated('customer_id'));
+
         $sale = $selling->register(
             array_values($request->validated('items')),
             $request->payments(),
             (float) $request->validated('discount'),
             $request->validated('notes'),
+            $customer,
+            (float) $request->validated('on_account'),
+            $request->backorder(),
         );
 
         $sale->load(['payments', 'items.product']);
@@ -70,6 +77,8 @@ class SaleController extends Controller
             'number' => $sale->number,
             'total' => (float) $sale->total,
             'change' => $sale->change,
+            'on_account' => (float) $sale->on_account,
+            'customer' => $customer ? ['id' => $customer->id, 'name' => $customer->name, 'balance' => $customer->balance] : null,
             'url' => route('pos.sales.show', $sale),
             'ticket_url' => route('pos.sales.ticket', $sale),
             // Stock actualizado para que la pantalla quede al día sin recargar.
@@ -79,7 +88,7 @@ class SaleController extends Controller
 
     public function show(Sale $sale): View
     {
-        $sale->load(['items.product', 'payments']);
+        $sale->load(['items.product', 'payments', 'customer']);
 
         return view('pos.sales.show', ['sale' => $sale]);
     }
@@ -89,7 +98,7 @@ class SaleController extends Controller
      */
     public function ticket(Sale $sale): View
     {
-        $sale->load(['items.product', 'payments']);
+        $sale->load(['items.product', 'payments', 'customer']);
 
         return view('pos.sales.ticket', ['sale' => $sale]);
     }
