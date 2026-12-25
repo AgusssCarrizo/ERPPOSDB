@@ -233,6 +233,56 @@ Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, paymentMetho
 }));
 
 /**
+ * Repartir ganancias: primero las deudas (en orden), el resto en partes iguales.
+ * Se usa en resources/views/erp/debts/distribute.blade.php. El servidor vuelve a hacer la cuenta.
+ *
+ * `payments` se completa solo al cambiar el importe, hasta que se toca alguno a mano.
+ */
+Alpine.data('distributionForm', ({ amount, debts, payments, partners }) => ({
+    amount,
+    debts, // [{ id, balance }]
+    payments: payments ?? {},
+    manual: payments !== null,
+
+    init() {
+        this.$watch('amount', () => this.fill());
+        this.fill();
+    },
+
+    fill(force = false) {
+        if (force) this.manual = false;
+        if (this.manual) return;
+
+        let left = this.cents(this.amount);
+        this.payments = Object.fromEntries(this.debts.map((debt) => {
+            const paid = Math.min(left, this.cents(debt.balance));
+            left -= paid;
+
+            return [debt.id, paid ? paid / 100 : ''];
+        }));
+    },
+
+    // Centavos enteros, como en ProfitSharing.
+    cents(value) {
+        return Math.round((Number(value) || 0) * 100);
+    },
+
+    get rest() {
+        return this.cents(this.amount) - Object.values(this.payments).reduce((total, paid) => total + this.cents(paid), 0);
+    },
+
+    share(index) {
+        const rest = Math.max(0, this.rest);
+
+        return (Math.floor(rest / partners) + (index < rest % partners ? 1 : 0)) / 100;
+    },
+
+    money(value) {
+        return currency.format(value || 0);
+    },
+}));
+
+/**
  * Fila del listado de productos: doble click en Margen o IVA para editarlos.
  * Enter o click afuera guarda, Escape cancela. Se usa en resources/views/erp/products/index.blade.php
  *

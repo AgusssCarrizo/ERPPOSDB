@@ -7,10 +7,14 @@ use App\Http\Controllers\Erp\CatalogController;
 use App\Http\Controllers\Erp\CategoryController;
 use App\Http\Controllers\Erp\CustomerController;
 use App\Http\Controllers\Erp\CustomerMovementController;
+use App\Http\Controllers\Erp\DebtController;
+use App\Http\Controllers\Erp\DebtPaymentController;
+use App\Http\Controllers\Erp\DistributionController;
 use App\Http\Controllers\Erp\InventoryController;
 use App\Http\Controllers\Erp\OrderController;
 use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
+use App\Http\Controllers\Erp\PartnerController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductExportController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
@@ -156,6 +160,18 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     Route::get('encargos/nuevo', [BackorderController::class, 'create'])->name('backorders.create');
     Route::post('encargos', [BackorderController::class, 'store'])->name('backorders.store');
     Route::patch('encargos/{backorder}', [BackorderController::class, 'update'])->name('backorders.update');
+
+    // Deudas del negocio y reparto de ganancias entre los socios
+    Route::resource('deudas', DebtController::class)
+        ->parameters(['deudas' => 'debt'])
+        ->names('debts');
+    Route::get('deudas/{debt}/devoluciones/nueva', [DebtPaymentController::class, 'create'])->name('debts.payments.create');
+    Route::post('deudas/{debt}/devoluciones', [DebtPaymentController::class, 'store'])->name('debts.payments.store');
+    Route::delete('deudas/{debt}/devoluciones/{payment}', [DebtPaymentController::class, 'destroy'])->scopeBindings()->name('debts.payments.destroy');
+    Route::get('repartos/nuevo', [DistributionController::class, 'create'])->name('distributions.create');
+    Route::post('repartos', [DistributionController::class, 'store'])->name('distributions.store');
+    Route::delete('repartos/{distribution}', [DistributionController::class, 'destroy'])->name('distributions.destroy');
+    Route::patch('socios/{partner}', [PartnerController::class, 'update'])->name('partners.update');
 
     Route::get('catalogo', [CatalogController::class, 'index'])->name('catalog.index');
     Route::get('catalogo/pdf', [CatalogController::class, 'pdf'])->name('catalog.pdf');

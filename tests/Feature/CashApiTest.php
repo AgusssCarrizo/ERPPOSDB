@@ -52,6 +52,8 @@ class CashApiTest extends TestCase
             ->assertJsonPath('summary.net_profit', 500)
             ->assertJsonPath('summary.on_account', 0)
             ->assertJsonPath('customer_movements', [])
+            ->assertJsonPath('debt_payments', [])
+            ->assertJsonPath('profit_shares', [])
             ->assertJsonCount(1, 'expenses')
             ->assertJsonPath('supplier_payments.0.supplier', 'Hudson SA')
             ->assertJsonPath('sales.0.number', 'V-000001')
