@@ -202,6 +202,38 @@
         </section>
     @endif
 
+    {{-- Deudas del negocio devueltas y ganancias repartidas --}}
+    @if ($report->debtPayments->isNotEmpty() || $report->distributionShares->isNotEmpty())
+        <section class="card mt-6 overflow-hidden">
+            <header class="card-header">
+                <h2 class="font-medium"><a href="{{ route('erp.debts.index') }}" class="hover:text-indigo-600">Deudas y reparto</a></h2>
+                <p class="text-sm text-zinc-500">Bajan la plata, pero no la ganancia: es lo que hicieron con ella.</p>
+            </header>
+            <ul class="divide-y divide-zinc-100 text-sm">
+                @foreach ($report->debtPayments as $payment)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <span class="text-zinc-600">
+                            <span class="tabular-nums">{{ $payment->date->format('d/m/Y') }}</span> ·
+                            <a href="{{ route('erp.debts.show', $payment->debt) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $payment->debt->name }}</a>
+                            · Devolución de deuda · {{ $payment->method->label() }}
+                        </span>
+                        <span class="font-medium whitespace-nowrap tabular-nums">{{ money($payment->amount) }}</span>
+                    </li>
+                @endforeach
+                @foreach ($report->distributionShares as $share)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <span class="text-zinc-600">
+                            <span class="tabular-nums">{{ $share->distribution->date->format('d/m/Y') }}</span> ·
+                            <span class="font-medium text-zinc-900">{{ $share->partner->name }}</span>
+                            · Ganancia repartida · {{ $share->distribution->method->label() }}
+                        </span>
+                        <span class="font-medium whitespace-nowrap tabular-nums">{{ money($share->amount) }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Pagos a proveedores marcados como "Sale de la caja" --}}
     @if ($report->supplierPayments->isNotEmpty())
         <section class="card mt-6 overflow-hidden">

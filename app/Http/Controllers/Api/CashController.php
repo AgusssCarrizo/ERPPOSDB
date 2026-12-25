@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CustomerMovement;
+use App\Models\DebtPayment;
+use App\Models\DistributionShare;
 use App\Models\Expense;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -85,6 +87,23 @@ class CashController extends Controller
                 'method' => $movement->method->value,
                 'method_label' => $movement->method->label(),
                 'amount' => (float) $movement->amount,
+            ]),
+            // Bajan la plata, no la ganancia.
+            'debt_payments' => $report->debtPayments->map(fn (DebtPayment $payment) => [
+                'id' => $payment->id,
+                'date' => $payment->date->toDateString(),
+                'debt' => $payment->debt->name,
+                'method' => $payment->method->value,
+                'method_label' => $payment->method->label(),
+                'amount' => (float) $payment->amount,
+            ]),
+            'profit_shares' => $report->distributionShares->map(fn (DistributionShare $share) => [
+                'id' => $share->id,
+                'date' => $share->distribution->date->toDateString(),
+                'partner' => $share->partner->name,
+                'method' => $share->distribution->method->value,
+                'method_label' => $share->distribution->method->label(),
+                'amount' => (float) $share->amount,
             ]),
             'sales' => $sales->map(fn (Sale $sale) => [
                 'id' => $sale->id,
