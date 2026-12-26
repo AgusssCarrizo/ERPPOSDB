@@ -50,24 +50,45 @@
                 <p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-zinc-700">{{ $product->description ?: 'Sin descripción.' }}</p>
             </section>
 
-            {{-- Historia de Instagram generada con el diseño Etiqueta (ProductStoryImage) --}}
-            @php $storyUrl = route('erp.products.story', ['product' => $product, 'v' => $product->updated_at?->timestamp]); @endphp
-            <section class="card">
+            {{-- Historia de Instagram generada con el diseño Etiqueta (ProductStoryImage). Al tocar una foto, se rehace con esa. --}}
+            @php
+                $storyPhotos = $product->storyPhotos();
+                $storyUrl = fn (array $extra = []) => route('erp.products.story', ['product' => $product, 'v' => $product->updated_at?->timestamp, ...$extra]);
+                $firstPhoto = $storyPhotos->keys()->first();
+                $firstUrl = $storyUrl(array_filter(['foto' => $firstPhoto]));
+            @endphp
+            <section id="historia" class="card scroll-mt-20" x-data="{ photo: @js((string) $firstPhoto), url: @js($firstUrl), loading: false }">
                 <header class="card-header flex items-center justify-between">
                     <h2 class="font-medium">Historia para Instagram</h2>
                     <span class="text-xs text-zinc-500">1080 × 1920</span>
                 </header>
                 <div class="p-5">
-                    <a href="{{ $storyUrl }}" target="_blank" title="Ver en tamaño real">
-                        <img src="{{ $storyUrl }}" alt="Historia de {{ $product->name }}" loading="lazy"
-                             class="mx-auto aspect-9/16 w-full max-w-64 rounded-lg bg-zinc-100 object-cover ring-1 ring-zinc-200">
+                    @if ($storyPhotos->count() > 1)
+                        <p class="text-sm font-medium text-zinc-700">Elegí la foto</p>
+                        <div class="mt-2 mb-5 grid grid-cols-4 gap-2">
+                            @foreach ($storyPhotos as $key => $photo)
+                                <button type="button" title="{{ $photo['label'] }}" class="min-w-0 cursor-pointer text-center"
+                                        :aria-pressed="photo === @js((string) $key)"
+                                        @click="if (photo !== @js((string) $key)) { photo = @js((string) $key); url = @js($storyUrl(['foto' => $key])); loading = true }">
+                                    <img src="{{ $photo['url'] }}" alt="" loading="lazy" class="aspect-4/5 w-full rounded-lg object-cover"
+                                         :class="photo === @js((string) $key) ? 'ring-2 ring-indigo-600' : 'ring-1 ring-zinc-200'">
+                                    <span class="mt-1 block truncate text-xs text-zinc-600">{{ $photo['label'] }}</span>
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <a href="{{ $firstUrl }}" :href="url" target="_blank" title="Ver en tamaño real" class="relative mx-auto block max-w-64">
+                        <img src="{{ $firstUrl }}" :src="url" alt="Historia de {{ $product->name }}" x-on:load="loading = false" x-on:error="loading = false"
+                             class="aspect-9/16 w-full rounded-lg bg-zinc-100 object-cover ring-1 ring-zinc-200 transition-opacity" :class="loading && 'opacity-40'">
+                        <span x-show="loading" x-cloak class="absolute inset-0 grid place-items-center text-sm font-medium text-zinc-700">Armando…</span>
                     </a>
-                    <a href="{{ route('erp.products.story', ['product' => $product, 'descargar' => 1]) }}" class="btn-primary mt-4 w-full">
+                    <a href="{{ $firstUrl }}&descargar=1" :href="url + '&descargar=1'" class="btn-primary mt-4 w-full">
                         <x-icon name="download" class="size-4" /> Descargar imagen
                     </a>
-                    @unless ($product->image_path)
+                    @if ($storyPhotos->isEmpty())
                         <p class="mt-3 text-xs text-amber-700">Este producto no tiene foto: la historia sale con "Sin imagen".</p>
-                    @endunless
+                    @endif
                 </div>
             </section>
         </div>
