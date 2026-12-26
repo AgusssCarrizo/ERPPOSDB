@@ -3,7 +3,7 @@
     Variables: $product, $categories, $brands, $units, $taxRates
     El cálculo costo/margen/precio y la vista previa de imagen viven en resources/js/app.js (productForm).
 --}}
-<div class="grid gap-6 lg:grid-cols-3"
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3"
      x-data="productForm({
         cost: @js((float) old('cost_price', $product->cost_price ?? 0)),
         price: @js((float) old('sale_price', $product->sale_price ?? 0)),
@@ -51,12 +51,12 @@
                     </div>
                 @else
                     <x-form.field label="Stock inicial" for="stock" required hint="Queda registrado como primer movimiento." class="sm:col-span-2">
-                        <input type="number" step="1" min="0" id="stock" name="stock" value="{{ old('stock', 0) }}" class="form-input tabular-nums" required>
+                        <input type="number" inputmode="numeric" step="1" min="0" id="stock" name="stock" value="{{ old('stock', 0) }}" class="form-input tabular-nums" required>
                     </x-form.field>
                 @endif
 
                 <x-form.field label="Stock mínimo" for="min_stock" required hint="Debajo de esto: stock bajo." class="sm:col-span-2">
-                    <input type="number" step="1" min="0" id="min_stock" name="min_stock" value="{{ old('min_stock', $product->min_stock ?? 0) }}" class="form-input tabular-nums" required>
+                    <input type="number" inputmode="numeric" step="1" min="0" id="min_stock" name="min_stock" value="{{ old('min_stock', $product->min_stock ?? 0) }}" class="form-input tabular-nums" required>
                 </x-form.field>
 
                 <x-form.field label="Marca" for="brand_id" class="sm:col-span-3">
@@ -88,7 +88,7 @@
                 <x-form.field label="Costo" for="cost_price" required>
                     <div class="relative">
                         <span class="input-prefix">$</span>
-                        <input type="number" step="0.01" min="0" id="cost_price" name="cost_price"
+                        <input type="number" inputmode="decimal" step="0.01" min="0" id="cost_price" name="cost_price"
                                x-model.number="cost" @input="onCostInput"
                                class="form-input pl-7 tabular-nums" required>
                     </div>
@@ -108,7 +108,7 @@
                 <x-form.field label="Precio de venta (sin IVA)" for="sale_price" required>
                     <div class="relative">
                         <span class="input-prefix">$</span>
-                        <input type="number" step="0.01" min="0" id="sale_price" name="sale_price"
+                        <input type="number" inputmode="decimal" step="0.01" min="0" id="sale_price" name="sale_price"
                                x-model.number="price" @input="onPriceInput"
                                class="form-input pl-7 tabular-nums" required>
                     </div>
@@ -124,7 +124,7 @@
 
                     {{-- Este input es el que se envía; solo se ve cuando se elige "Otro" --}}
                     <div class="relative mt-2" x-show="taxOption === 'custom'" x-cloak>
-                        <input type="number" step="0.01" min="0" max="100" id="tax_rate" name="tax_rate"
+                        <input type="number" inputmode="decimal" step="0.01" min="0" max="100" id="tax_rate" name="tax_rate"
                                x-model.number="tax" x-ref="customTax" placeholder="Ej: 5"
                                class="form-input pr-8 tabular-nums" required>
                         <span class="input-suffix">%</span>
@@ -243,7 +243,7 @@
                     <x-form.field label="Precio anterior (tachado)" for="compare_price" hint="Final, con IVA. Si es mayor al precio final, la tienda lo muestra tachado con el cartel OFERTA.">
                         <div class="relative">
                             <span class="input-prefix">$</span>
-                            <input type="number" step="0.01" min="0" id="compare_price" name="compare_price"
+                            <input type="number" inputmode="decimal" step="0.01" min="0" id="compare_price" name="compare_price"
                                    value="{{ old('compare_price', $product->compare_price) }}" placeholder="Sin oferta"
                                    class="form-input pl-7 tabular-nums">
                         </div>

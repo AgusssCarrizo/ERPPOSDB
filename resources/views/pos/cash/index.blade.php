@@ -19,7 +19,7 @@
     </div>
 
     {{-- Período --}}
-    <form method="GET" class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+    <form method="GET" class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <div class="flex flex-wrap gap-1">
             @foreach ($periods as $label => [$from, $to])
                 @php $isActive = $report->from === $from && $report->to === $to; @endphp
@@ -40,7 +40,7 @@
     </form>
 
     {{-- Resumen --}}
-    <div class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <x-stat-card :label="'Vendido · '.$operations.' '.($operations === 1 ? 'venta' : 'ventas')" :value="money($report->sold)" icon="receipt" tone="indigo"
                      :href="route('pos.sales.index', ['from' => $report->from, 'to' => $report->to])" />
         <x-stat-card label="Ganancia de las ventas" :value="$signed($report->grossProfit)" icon="tag" />
@@ -57,15 +57,15 @@
         @endif
     </p>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Plata por medio de pago --}}
         <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header">
                 <h2 class="font-medium">Plata por medio de pago</h2>
                 <p class="text-sm text-zinc-500">Movimientos de este período; no es el saldo de tus cuentas.</p>
             </header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-5 py-3">Medio</th>
@@ -77,10 +77,10 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($report->byMethod() as $row)
                             <tr>
-                                <td class="px-5 py-3 font-medium whitespace-nowrap">{{ $row['label'] }}</td>
-                                <td class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['in'] > 0 ? money($row['in']) : '—' }}</td>
-                                <td class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['out'] > 0 ? $signed(-$row['out']) : '—' }}</td>
-                                <td @class(['px-5 py-3 text-right font-medium whitespace-nowrap tabular-nums', 'text-rose-600' => $row['balance'] < 0])>{{ $signed($row['balance']) }}</td>
+                                <td class="cell-title px-5 py-3 font-medium whitespace-nowrap">{{ $row['label'] }}</td>
+                                <td data-label="Entró" class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['in'] > 0 ? money($row['in']) : '—' }}</td>
+                                <td data-label="Salió" class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['out'] > 0 ? $signed(-$row['out']) : '—' }}</td>
+                                <td data-label="Diferencia" @class(['px-5 py-3 text-right font-medium whitespace-nowrap tabular-nums', 'text-rose-600' => $row['balance'] < 0])>{{ $signed($row['balance']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -118,8 +118,8 @@
                 <a href="{{ route('pos.expenses.create') }}" class="btn-secondary mt-4"><x-icon name="plus" class="size-4" /> Agregar gasto</a>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-5 py-3">Fecha</th>
@@ -132,14 +132,14 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($report->expenses as $expense)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-5 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $expense->date->format('d/m/Y') }}</td>
-                                <td class="px-5 py-3">
+                                <td data-label="Fecha" class="px-5 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $expense->date->format('d/m/Y') }}</td>
+                                <td class="cell-title px-5 py-3">
                                     <p class="font-medium">{{ $expense->description }}</p>
                                     <p class="text-xs text-zinc-500">{{ $expense->category->label() }}</p>
                                 </td>
-                                <td class="px-5 py-3 whitespace-nowrap text-zinc-600">{{ $expense->method->label() }}</td>
-                                <td class="px-5 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($expense->amount) }}</td>
-                                <td class="px-5 py-3">
+                                <td data-label="Medio" class="px-5 py-3 whitespace-nowrap text-zinc-600">{{ $expense->method->label() }}</td>
+                                <td data-label="Importe" class="px-5 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($expense->amount) }}</td>
+                                <td class="cell-full px-5 py-3">
                                     <div class="flex justify-end gap-1">
                                         <a href="{{ route('pos.expenses.edit', $expense) }}" class="icon-btn" title="Editar"><x-icon name="pencil" class="size-4" /></a>
                                         <form method="POST" action="{{ route('pos.expenses.destroy', $expense) }}" onsubmit="return confirm('¿Eliminar este gasto?')">

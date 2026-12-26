@@ -28,13 +28,13 @@
                     <a href="{{ route('erp.purchases.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
                     <h1 class="text-2xl font-semibold tracking-tight">Nueva compra</h1>
                 </div>
-                <div class="flex gap-3">
+                <div class="form-actions flex gap-3">
                     <a href="{{ route('erp.purchases.index') }}" class="btn-secondary">Cancelar</a>
                     <button type="submit" class="btn-primary">Registrar compra</button>
                 </div>
             </div>
 
-            <div class="grid gap-6 lg:grid-cols-3">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
                 <div class="space-y-6 lg:col-span-2">
                     {{-- Datos de la compra --}}
                     <section class="card">
@@ -87,13 +87,13 @@
                                     </div>
                                     <div class="col-span-4 sm:col-span-2">
                                         <label class="text-xs font-medium text-zinc-500 sm:sr-only">Cantidad</label>
-                                        <input type="number" min="1" step="1" :name="`items[${index}][quantity]`" x-model.number="item.quantity" class="form-input tabular-nums" placeholder="Cant." required>
+                                        <input type="number" inputmode="numeric" min="1" step="1" :name="`items[${index}][quantity]`" x-model.number="item.quantity" class="form-input tabular-nums" placeholder="Cant." required>
                                     </div>
                                     <div class="col-span-5 sm:col-span-3">
                                         <label class="text-xs font-medium text-zinc-500 sm:sr-only">Costo unitario</label>
                                         <div class="relative">
                                             <span class="input-prefix">$</span>
-                                            <input type="number" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" class="form-input pl-7 tabular-nums" placeholder="Costo" required>
+                                            <input type="number" inputmode="decimal" min="0" step="0.01" :name="`items[${index}][unit_cost]`" x-model.number="item.unit_cost" class="form-input pl-7 tabular-nums" placeholder="Costo" required>
                                         </div>
                                         <p class="mt-1 text-right text-xs text-zinc-500 tabular-nums" x-text="money(subtotal(item))"></p>
                                     </div>
@@ -130,7 +130,7 @@
                             <x-form.field label="IVA / otros cargos de la factura" for="tax_amount">
                                 <div class="relative">
                                     <span class="input-prefix">$</span>
-                                    <input type="number" min="0" step="0.01" id="tax_amount" name="tax_amount" x-model.number="taxAmount" class="form-input pl-7 tabular-nums" placeholder="0">
+                                    <input type="number" inputmode="decimal" min="0" step="0.01" id="tax_amount" name="tax_amount" x-model.number="taxAmount" class="form-input pl-7 tabular-nums" placeholder="0">
                                 </div>
                             </x-form.field>
                             <div class="flex justify-between border-t border-zinc-200 pt-4">
@@ -144,7 +144,7 @@
                                 <div class="flex gap-2">
                                     <div class="relative flex-1">
                                         <span class="input-prefix">$</span>
-                                        <input type="number" min="0" step="0.01" id="paid_now" name="paid_now" x-model.number="paidNow" class="form-input pl-7 tabular-nums" placeholder="0">
+                                        <input type="number" inputmode="decimal" min="0" step="0.01" id="paid_now" name="paid_now" x-model.number="paidNow" class="form-input pl-7 tabular-nums" placeholder="0">
                                     </div>
                                     <button type="button" class="btn-secondary whitespace-nowrap" @click="paidNow = total">Todo</button>
                                 </div>

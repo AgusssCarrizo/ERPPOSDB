@@ -15,7 +15,7 @@
                 <a href="{{ route('erp.suppliers.show', $supplier) }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
                 <h1 class="text-2xl font-semibold tracking-tight">Editar proveedor</h1>
             </div>
-            <div class="flex gap-3">
+            <div class="form-actions flex gap-3">
                 <a href="{{ route('erp.suppliers.show', $supplier) }}" class="btn-secondary">Cancelar</a>
                 <button type="submit" class="btn-primary">Guardar cambios</button>
             </div>

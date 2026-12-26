@@ -17,7 +17,7 @@
         <div class="flex items-center gap-3">
             <a href="{{ route('erp.orders.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
             <div>
-                <h1 class="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+                <h1 class="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight">
                     Pedido <span class="font-mono">{{ $order->number }}</span>
                     <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset {{ $order->status->badgeClasses() }}">{{ $order->status->label() }}</span>
                 </h1>
@@ -72,11 +72,11 @@
         </div>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header"><h2 class="font-medium">Productos</h2></header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Producto</th>
@@ -91,18 +91,18 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($order->items as $item)
                             <tr>
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product_name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $item->product->sku }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
+                                <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
                                 @if ($isPending)
-                                    <td @class(['px-4 py-3 text-right tabular-nums', 'font-semibold text-rose-600' => $item->product->stock < $item->quantity, 'text-zinc-500' => $item->product->stock >= $item->quantity])>
+                                    <td data-label="Stock hoy" @class(['px-4 py-3 text-right tabular-nums', 'font-semibold text-rose-600' => $item->product->stock < $item->quantity, 'text-zinc-500' => $item->product->stock >= $item->quantity])>
                                         {{ $item->product->stock }}
                                     </td>
                                 @endif
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->unit_price) }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
+                                <td data-label="Precio unit." class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->unit_price) }}</td>
+                                <td data-label="Subtotal" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

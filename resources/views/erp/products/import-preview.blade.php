@@ -50,8 +50,8 @@
     @endif
 
     <div class="overflow-hidden rounded-xl border border-zinc-200 bg-white">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+        <div class="relative overflow-x-auto">
+            <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                 <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                     <tr>
                         <th class="px-4 py-3">Fila</th>
@@ -69,8 +69,8 @@
                     @foreach ($rows as $row)
                         @php $data = $row['data']; $hasErrors = $row['errors'] !== []; @endphp
                         <tr @class(['bg-rose-50/60' => $hasErrors])>
-                            <td class="px-4 py-3 align-top text-zinc-400 tabular-nums">{{ $row['line'] }}</td>
-                            <td class="px-4 py-3 align-top">
+                            <td data-label="Fila" class="px-4 py-3 align-top text-zinc-400 tabular-nums">{{ $row['line'] }}</td>
+                            <td class="cell-title px-4 py-3 align-top">
                                 <span class="font-medium">{{ $data['name'] ?: '—' }}</span>
                                 <span class="block font-mono text-xs text-zinc-500">
                                     {{ $data['sku'] ?? 'SKU automático' }}
@@ -81,18 +81,18 @@
                                     <span class="mt-1 block text-xs text-rose-700">{{ $error }}</span>
                                 @endforeach
                             </td>
-                            <td class="px-4 py-3 align-top">
+                            <td data-label="Categoría" class="px-4 py-3 align-top">
                                 {{ $data['category'] ?? '—' }}
                                 @if ($data['new_category'])
                                     <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 uppercase">Nueva</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ money($data['cost']) }}</td>
-                            <td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ $data['margin'] === null ? '—' : percent($data['margin']) }}</td>
-                            <td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ money($data['net_price']) }}</td>
-                            <td class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ percent($data['tax']) }}</td>
-                            <td class="px-4 py-3 text-right align-top font-medium whitespace-nowrap tabular-nums">{{ money($data['final_price']) }}</td>
-                            <td class="px-4 py-3 text-right align-top tabular-nums">{{ $data['stock'] }} <span class="text-xs text-zinc-400">{{ $data['unit'] }}</span></td>
+                            <td data-label="Costo" class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ money($data['cost']) }}</td>
+                            <td data-label="Margen" class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ $data['margin'] === null ? '—' : percent($data['margin']) }}</td>
+                            <td data-label="Precio sin IVA" class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ money($data['net_price']) }}</td>
+                            <td data-label="IVA" class="px-4 py-3 text-right align-top whitespace-nowrap tabular-nums">{{ percent($data['tax']) }}</td>
+                            <td data-label="Precio final" class="px-4 py-3 text-right align-top font-medium whitespace-nowrap tabular-nums">{{ money($data['final_price']) }}</td>
+                            <td data-label="Stock" class="px-4 py-3 text-right align-top tabular-nums">{{ $data['stock'] }} <span class="text-xs text-zinc-400">{{ $data['unit'] }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>

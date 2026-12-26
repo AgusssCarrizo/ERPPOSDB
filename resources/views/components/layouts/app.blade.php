@@ -43,7 +43,8 @@
     @fonts('instrument-sans')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-full bg-zinc-50 text-zinc-900 antialiased" x-data="{ sidebarOpen: false }">
+{{-- Con el menú abierto no se desliza la página de atrás --}}
+<body class="h-full bg-zinc-50 text-zinc-900 antialiased" x-data="{ sidebarOpen: false }" :class="sidebarOpen && 'max-lg:overflow-hidden'">
 
     {{-- Fondo oscuro del menú en mobile --}}
     <div x-show="sidebarOpen" x-transition.opacity x-cloak class="fixed inset-0 z-40 bg-zinc-900/50 lg:hidden" @click="sidebarOpen = false"></div>
@@ -58,7 +59,7 @@
                 <span class="grid size-8 place-items-center rounded-lg bg-indigo-500 text-sm font-semibold text-white">B</span>
                 <span class="font-semibold text-white">{{ config('app.name') }}</span>
             </a>
-            <button type="button" class="rounded-md p-1 text-zinc-400 hover:text-white lg:hidden" @click="sidebarOpen = false">
+            <button type="button" class="-mr-2 rounded-md p-2 text-zinc-400 hover:text-white lg:hidden" @click="sidebarOpen = false">
                 <x-icon name="x" />
             </button>
         </div>
@@ -74,7 +75,7 @@
                                     @php $isActive = request()->routeIs($item['active'] ?? $item['route']); @endphp
                                     <a href="{{ route($item['route']) }}"
                                        @class([
-                                           'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition',
+                                           'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition lg:py-2',
                                            'bg-zinc-800 text-white' => $isActive,
                                            'hover:bg-zinc-800/60 hover:text-white' => ! $isActive,
                                        ])>
@@ -107,12 +108,12 @@
     {{-- Contenido --}}
     <div class="lg:pl-64">
         <header class="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-zinc-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
-            <button type="button" class="-ml-1 rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 lg:hidden" @click="sidebarOpen = true">
+            <button type="button" class="-ml-2 rounded-md p-2 text-zinc-500 hover:bg-zinc-100 lg:hidden" @click="sidebarOpen = true">
                 <x-icon name="menu" class="size-6" />
                 <span class="sr-only">Abrir menú</span>
             </button>
 
-            <div class="min-w-0 flex-1 text-sm text-zinc-500">
+            <div class="breadcrumbs min-w-0 flex-1 truncate text-sm text-zinc-500">
                 {{ $breadcrumbs ?? '' }}
             </div>
 

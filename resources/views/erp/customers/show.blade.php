@@ -9,7 +9,7 @@
         <div class="flex min-w-0 items-center gap-3">
             <a href="{{ route('erp.customers.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
             <div class="min-w-0">
-                <h1 class="truncate text-2xl font-semibold tracking-tight">{{ $customer->name }}</h1>
+                <h1 class="break-words sm:truncate text-2xl font-semibold tracking-tight">{{ $customer->name }}</h1>
                 <x-customer-origin :origin="$customer->origin" class="mt-1" />
             </div>
         </div>
@@ -21,7 +21,7 @@
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div class="min-w-0 space-y-6">
             {{-- Saldo --}}
             <section class="card p-5">
@@ -86,7 +86,7 @@
                                         {{ collect([$backorder->created_at->format('d/m/Y'), $backorder->deposit > 0 ? 'Seña '.money($backorder->deposit) : null, $backorder->notes])->filter()->implode(' · ') }}
                                     </p>
                                 </div>
-                                <div class="flex items-center gap-3">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
                                     @include('erp.backorders._status')
                                     @include('erp.backorders._actions')
                                 </div>
@@ -106,8 +106,8 @@
                 @if ($entries->isEmpty())
                     <p class="px-5 py-10 text-center text-sm text-zinc-500">Todavía no hay movimientos en la cuenta de este cliente.</p>
                 @else
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                    <div class="relative overflow-x-auto">
+                        <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                             <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                                 <tr>
                                     <th class="px-4 py-3">Fecha</th>
@@ -120,17 +120,17 @@
                             <tbody class="divide-y divide-zinc-100">
                                 @foreach ($entries as $entry)
                                     <tr class="hover:bg-zinc-50/70">
-                                        <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $entry['date']->format('d/m/Y') }}</td>
-                                        <td class="px-4 py-3">
+                                        <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $entry['date']->format('d/m/Y') }}</td>
+                                        <td class="cell-title px-4 py-3">
                                             @if ($entry['url'])
                                                 <a href="{{ $entry['url'] }}" class="text-zinc-900 hover:text-indigo-600">{{ $entry['description'] }}</a>
                                             @else
                                                 <span class="text-zinc-700">{{ $entry['description'] }}</span>
                                             @endif
                                         </td>
-                                        <td class="px-4 py-3 text-right whitespace-nowrap text-rose-600 tabular-nums">{{ $entry['debit'] ? money($entry['debit']) : '' }}</td>
-                                        <td class="px-4 py-3 text-right whitespace-nowrap text-emerald-600 tabular-nums">{{ $entry['credit'] ? money($entry['credit']) : '' }}</td>
-                                        <td class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
+                                        <td data-label="Debe" class="px-4 py-3 text-right whitespace-nowrap text-rose-600 tabular-nums">{{ $entry['debit'] ? money($entry['debit']) : '' }}</td>
+                                        <td data-label="Pagó" class="px-4 py-3 text-right whitespace-nowrap text-emerald-600 tabular-nums">{{ $entry['credit'] ? money($entry['credit']) : '' }}</td>
+                                        <td data-label="Saldo" class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">
                                             {{ money(abs($entry['balance'])) }}
                                             @if ($entry['balance'] < 0)
                                                 <span class="block text-xs font-normal text-emerald-600">a favor</span>

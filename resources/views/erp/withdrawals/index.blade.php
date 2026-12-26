@@ -16,8 +16,8 @@
                 <p class="mt-1 text-sm text-zinc-500">Cuando un cliente use el botón, aparece acá.</p>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Código</th>
@@ -32,21 +32,21 @@
                         @foreach ($withdrawals as $withdrawal)
                             @php $order = $withdrawal->order(); @endphp
                             <tr>
-                                <td class="px-4 py-3 font-mono font-medium whitespace-nowrap">{{ $withdrawal->code }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $withdrawal->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="px-4 py-3">
+                                <td data-label="Código" class="px-4 py-3 font-mono font-medium whitespace-nowrap">{{ $withdrawal->code }}</td>
+                                <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $withdrawal->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="cell-title px-4 py-3">
                                     {{ $withdrawal->customer_name }}
                                     <span class="block text-xs text-zinc-500">{{ $withdrawal->customer_contact }}</span>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td data-label="Pedido" class="px-4 py-3 whitespace-nowrap">
                                     @if ($order)
                                         <a href="{{ route('erp.orders.show', $order) }}" class="font-mono hover:text-indigo-600">{{ $order->number }}</a>
                                     @else
                                         <span class="text-zinc-500">{{ $withdrawal->order_number ?? '—' }}</span>
                                     @endif
                                 </td>
-                                <td class="max-w-xs px-4 py-3 whitespace-pre-line text-zinc-600">{{ $withdrawal->reason ?? '—' }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <td data-label="Comentario" class="cell-full max-w-xs px-4 py-3 whitespace-pre-line text-zinc-600">{{ $withdrawal->reason ?? '—' }}</td>
+                                <td class="cell-full px-4 py-3 text-right whitespace-nowrap">
                                     @if ($withdrawal->resolved_at)
                                         <span class="text-xs text-zinc-500">Resuelto el {{ $withdrawal->resolved_at->format('d/m/Y') }}</span>
                                     @else

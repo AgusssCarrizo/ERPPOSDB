@@ -34,10 +34,10 @@
             </a>
         </div>
     @else
-        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             @foreach ($categories as $category)
                 <article @class(['card flex flex-col overflow-hidden', 'opacity-60' => ! $category->is_active])>
-                    <a href="{{ route('erp.categories.edit', $category) }}" class="relative block aspect-4/3 bg-zinc-100">
+                    <a href="{{ route('erp.categories.edit', $category) }}" class="relative block aspect-2/1 bg-zinc-100 sm:aspect-4/3">
                         @if ($category->image_url)
                             <img src="{{ $category->image_url }}" alt="{{ $category->name }}" class="size-full object-cover">
                         @else

@@ -44,7 +44,7 @@
     }
 
     .icon-btn {
-        @apply grid size-8 cursor-pointer place-items-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900;
+        @apply grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900;
     }
 
     /* Edición rápida con doble click en tablas */
@@ -101,6 +101,145 @@
 
     .toggle:checked::before {
         @apply translate-x-5;
+    }
+}
+
+/*
+ * ERP y POS en el celular (menos de 768 px).
+ * Fuera de @layer a propósito: así le gana a las clases de Tailwind del HTML (px-4, text-right…).
+ */
+@media (max-width: 767px) {
+    /* Con letra de menos de 16px, el iPhone hace zoom solo al tocar un campo */
+    .form-input,
+    .quick-select {
+        font-size: 16px;
+    }
+
+    .icon-btn {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    /*
+     * Tablas: cada fila pasa a ser una tarjeta de dos columnas, sin deslizar de costado.
+     * data-label = nombre de la columna · .cell-title = va primero y a todo el ancho · .cell-full = a todo el ancho.
+     */
+    .stack-table,
+    .stack-table tbody,
+    .stack-table tfoot {
+        display: block;
+    }
+
+    .stack-table thead {
+        display: none;
+    }
+
+    .stack-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.625rem 1rem;
+        padding: 0.875rem 1rem;
+    }
+
+    .stack-table td {
+        display: block;
+        min-width: 0;
+        max-width: none;
+        padding: 0;
+        overflow-wrap: break-word;
+    }
+
+    .stack-table tbody td {
+        text-align: left;
+    }
+
+    .stack-table td:empty {
+        display: none;
+    }
+
+    .stack-table td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 400;
+        line-height: 1.25rem;
+        color: var(--color-zinc-500);
+    }
+
+    .stack-table .cell-title,
+    .stack-table .cell-full {
+        grid-column: 1 / -1;
+    }
+
+    .stack-table .cell-title {
+        order: -1;
+    }
+
+    .stack-table .cell-full {
+        white-space: normal;
+    }
+
+    .stack-table .inline-error {
+        margin-left: 0;
+    }
+
+    /* Filtros: de a dos por renglón, y el buscador entero */
+    .filter-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: end;
+    }
+
+    .filter-bar > * {
+        min-width: 0;
+    }
+
+    .filter-bar > div,
+    .filter-bar > form,
+    .filter-bar > span {
+        grid-column: 1 / -1;
+    }
+
+    /* Con fechas, el desplegable va solo para que Desde y Hasta queden juntos */
+    .filter-bar:has(> label) > select {
+        grid-column: 1 / -1;
+    }
+
+    .filter-bar > label {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.25rem;
+    }
+
+    .filter-bar .form-input {
+        width: 100%;
+    }
+
+    /* Cancelar / Guardar: fijos abajo, para no tener que volver hasta arriba del formulario */
+    .form-actions {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 30;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--color-zinc-200);
+        background: #fff;
+    }
+
+    .form-actions > * {
+        flex: 1;
+        padding-block: 0.625rem;
+    }
+
+    main:has(.form-actions) {
+        padding-bottom: 6rem;
+    }
+}
+
+/* Camino de navegación: en el celular entra solo la página actual */
+@media (max-width: 639px) {
+    .breadcrumbs > :not(:last-child) {
+        display: none;
     }
 }
 

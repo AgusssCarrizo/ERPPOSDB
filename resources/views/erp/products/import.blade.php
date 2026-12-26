@@ -34,7 +34,7 @@
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Subir --}}
         <section class="card self-start">
             <header class="card-header">
@@ -61,8 +61,8 @@
                 <h2 class="font-medium">Columnas de la planilla</h2>
                 <p class="text-sm text-zinc-500">La primera fila tiene que tener estos nombres (mayúsculas y tildes no importan). El orden da igual y las columnas que no uses se pueden borrar.</p>
             </header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Columna</th>
@@ -73,9 +73,9 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($columns as [$column, $required, $help])
                             <tr>
-                                <td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{{ $column }}</td>
-                                <td @class(['px-4 py-2.5 whitespace-nowrap', 'font-medium text-zinc-900' => $required !== 'No', 'text-zinc-400' => $required === 'No'])>{{ $required }}</td>
-                                <td class="px-4 py-2.5 text-zinc-600">{{ $help }}</td>
+                                <td class="cell-title px-4 py-2.5 font-mono text-xs whitespace-nowrap">{{ $column }}</td>
+                                <td data-label="Obligatoria" @class(['px-4 py-2.5 whitespace-nowrap', 'font-medium text-zinc-900' => $required !== 'No', 'text-zinc-400' => $required === 'No'])>{{ $required }}</td>
+                                <td data-label="Qué va" class="cell-full px-4 py-2.5 text-zinc-600">{{ $help }}</td>
                             </tr>
                         @endforeach
                     </tbody>

@@ -310,6 +310,11 @@ Alpine.data('productRow', (url, pricing) => ({
         });
     },
 
+    // En pantallas táctiles no hay doble click: alcanza con un toque.
+    tap(field) {
+        if (window.matchMedia('(hover: none)').matches) this.edit(field);
+    },
+
     cancel() {
         this.editing = null;
         this.error = null;
@@ -393,6 +398,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
     errors: {}, // errores de Laravel: { 'items.0.quantity': ['…'] }
     notice: null, // aviso corto (ej. "sin stock")
     lastSale: null, // respuesta del servidor al cobrar
+    saleOpen: false, // celular: la venta tapa la pantalla (en la compu está siempre al costado)
 
     init() {
         // Con el pago dividido en una sola línea, si cambia el total la línea lo acompaña
@@ -403,6 +409,11 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
             }
         });
 
+        // El botón "atrás" del celular cierra la venta en vez de salir del POS y perder el carrito.
+        window.addEventListener('popstate', () => (this.saleOpen = false));
+
+        this.focusSearch();
+
         if (customerId) this.setCustomer(customerId);
 
         // Entrega de un encargo: el producto ya viene en el carrito.
@@ -412,6 +423,22 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
             const line = this.cart.find((item) => item.product_id === product.id);
             if (line) line.quantity = Math.min(this.backorder.quantity, product.stock);
         }
+    },
+
+    // --- Pantalla ------------------------------------------------------
+
+    openSale() {
+        this.saleOpen = true;
+        history.pushState({ saleOpen: true }, '');
+    },
+
+    closeSale() {
+        if (this.saleOpen) history.back(); // dispara el popstate de init()
+    },
+
+    // Con teclado o lector el cursor espera en el buscador; en el celular abriría el teclado y taparía todo.
+    focusSearch() {
+        if (window.matchMedia('(hover: hover)').matches) this.$nextTick(() => this.$refs.search.focus());
     },
 
     // --- Productos -----------------------------------------------------
@@ -770,7 +797,8 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
 
     newSale() {
         this.lastSale = null;
-        this.$nextTick(() => this.$refs.search.focus());
+        this.closeSale();
+        this.focusSearch();
     },
 
     printTicket() {

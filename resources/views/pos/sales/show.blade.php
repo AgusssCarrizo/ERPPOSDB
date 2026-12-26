@@ -21,12 +21,12 @@
         <a href="{{ route('pos.sales.ticket', ['sale' => $sale, 'imprimir' => 1]) }}" target="_blank" class="btn-secondary"><x-icon name="printer" class="size-4" /> Imprimir ticket</a>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Detalle --}}
         <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header"><h2 class="font-medium">Productos</h2></header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Producto</th>
@@ -38,16 +38,16 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($sale->items as $item)
                             <tr>
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product->name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $item->product->sku }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
+                                <td data-label="Precio unit." class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     {{ money($item->unit_price) }}
                                     <span class="block text-xs text-zinc-400">IVA {{ percent($item->tax_rate) }} incl.</span>
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
+                                <td data-label="Subtotal" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

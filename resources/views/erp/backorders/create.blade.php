@@ -44,7 +44,7 @@
                 </x-form.field>
 
                 <x-form.field label="Cantidad" for="quantity" required>
-                    <input type="number" id="quantity" name="quantity" value="{{ old('quantity', 1) }}" min="1" step="1" class="form-input tabular-nums" required>
+                    <input type="number" inputmode="numeric" id="quantity" name="quantity" value="{{ old('quantity', 1) }}" min="1" step="1" class="form-input tabular-nums" required>
                 </x-form.field>
 
                 <x-form.field label="Nota" for="notes">
@@ -54,7 +54,7 @@
                 <x-form.field label="Seña" for="deposit" hint="Entra como pago y le queda a favor hasta que retire.">
                     <div class="relative">
                         <span class="input-prefix">$</span>
-                        <input type="number" id="deposit" name="deposit" x-model="deposit" min="0" step="0.01" class="form-input pl-7 tabular-nums" placeholder="Sin seña">
+                        <input type="number" inputmode="decimal" id="deposit" name="deposit" x-model="deposit" min="0" step="0.01" class="form-input pl-7 tabular-nums" placeholder="Sin seña">
                     </div>
                 </x-form.field>
 

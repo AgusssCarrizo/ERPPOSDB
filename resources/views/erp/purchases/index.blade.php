@@ -19,7 +19,7 @@
         </div>
     @endif
 
-    <form method="GET" class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+    <form method="GET" class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <select name="supplier" class="form-input w-auto" onchange="this.form.submit()">
             <option value="">Todos los proveedores</option>
             @foreach ($suppliers as $supplier)
@@ -48,8 +48,8 @@
                 @endif
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Compra</th>
@@ -63,19 +63,19 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($purchases as $purchase)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="cell-title px-4 py-3 whitespace-nowrap">
                                     <a href="{{ route('erp.purchases.show', $purchase) }}" class="font-mono font-medium text-zinc-900 hover:text-indigo-600">{{ $purchase->number }}</a>
                                     @if ($purchase->pending_reviews_count)
                                         <span class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 uppercase" title="Precios para revisar">Revisar precios</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $purchase->date->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3">
+                                <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $purchase->date->format('d/m/Y') }}</td>
+                                <td data-label="Proveedor" class="cell-full px-4 py-3">
                                     <a href="{{ route('erp.suppliers.show', $purchase->supplier) }}" class="hover:text-indigo-600">{{ $purchase->supplier->name }}</a>
                                 </td>
-                                <td class="px-4 py-3 font-mono text-xs text-zinc-600">{{ $purchase->invoice_number ?? '—' }}</td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ $purchase->items_count }}</td>
-                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($purchase->total) }}</td>
+                                <td data-label="Factura" class="px-4 py-3 font-mono text-xs text-zinc-600">{{ $purchase->invoice_number ?? '—' }}</td>
+                                <td data-label="Productos" class="px-4 py-3 text-right tabular-nums">{{ $purchase->items_count }}</td>
+                                <td data-label="Total" class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($purchase->total) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

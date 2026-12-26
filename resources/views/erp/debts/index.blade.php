@@ -14,7 +14,7 @@
         </div>
     </div>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Deudas --}}
         <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header flex items-center justify-between gap-4">

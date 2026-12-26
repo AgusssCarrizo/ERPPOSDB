@@ -27,7 +27,7 @@
 
     {{-- Filtros --}}
     <form method="GET" action="{{ route('erp.inventory.index') }}"
-          class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+          class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         @if ($product)
             <input type="hidden" name="product" value="{{ $product->id }}">
             <span class="inline-flex items-center gap-2 rounded-md bg-indigo-50 px-3 py-2 text-sm text-indigo-700">
