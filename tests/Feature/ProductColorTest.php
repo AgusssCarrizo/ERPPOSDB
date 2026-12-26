@@ -121,4 +121,18 @@ class ProductColorTest extends TestCase
         $this->assertStringContainsString('2 fundas', $product->description);
         $product->photos->pluck('path')->push($product->image_path)->each(fn (string $path) => Storage::disk('public')->assertExists($path));
     }
+
+    public function test_photos_without_colors_are_loaded_once_and_keep_manual_changes(): void
+    {
+        $product = Product::factory()->create(['sku' => 'DB-00202', 'description' => 'Escrita a mano', 'image_path' => null]);
+        $migration = require database_path('migrations/2026_12_26_130000_load_cacharel_hotel_photos.php');
+
+        $migration->up();
+        $migration->up();
+
+        $product->refresh();
+        $this->assertSame('Escrita a mano', $product->description);
+        $this->assertSame('products/sabanas-cacharel-hotel-paquete.jpg', $product->image_path);
+        $this->assertCount(3, $product->gallery());
+    }
 }
