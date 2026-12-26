@@ -98,6 +98,8 @@
                 </dl>
             </section>
 
+            @include('erp.products._photos')
+
             {{-- Inventario --}}
             <section class="card">
                 <header class="card-header flex items-center justify-between gap-3">

@@ -112,7 +112,7 @@ class ProductController extends Controller
         $settings = StoreSetting::current();
 
         return view('shop.products.show', [
-            'product' => $product->load(['category', 'brand']),
+            'product' => $product->load(['category', 'brand', 'colors', 'photos']),
             'settings' => $settings,
             // Solo las del momento de comprar (cómo comprar, pagos, envíos y cambios).
             'faqs' => array_slice($settings->faqs(), 0, 4),

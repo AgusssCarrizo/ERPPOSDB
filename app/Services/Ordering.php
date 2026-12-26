@@ -8,6 +8,7 @@ use App\Enums\StockMovementType;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductColor;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class Ordering
     /**
      * Crea el pedido con los renglones del carrito. Los precios salen de la base, no del navegador.
      *
-     * @param  Collection<int, array{product: Product, quantity: int, subtotal: float}>  $lines
+     * @param  Collection<int, array{product: Product, color?: ?ProductColor, quantity: int, subtotal: float}>  $lines
      * @param  array{customer_name: string, customer_phone: string, notes?: string|null}  $customer
      */
     public function place(Collection $lines, array $customer): Order
@@ -45,7 +46,8 @@ class Ordering
             foreach ($lines as $line) {
                 $order->items()->create([
                     'product_id' => $line['product']->id,
-                    'product_name' => $line['product']->shop_name,
+                    // Con el color, para saber cuál preparar: "Sábana King 1200 hilos (Camel)".
+                    'product_name' => mb_substr($line['product']->shop_name, 0, 210).(isset($line['color']) ? " ({$line['color']->name})" : ''),
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['product']->final_price,
                     'subtotal' => $line['subtotal'],

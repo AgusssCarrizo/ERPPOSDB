@@ -92,7 +92,7 @@
                         @foreach ($order->items as $item)
                             <tr>
                                 <td class="px-4 py-3">
-                                    <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product->name }}</a>
+                                    <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product_name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $item->product->sku }}</span>
                                 </td>
                                 <td class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>

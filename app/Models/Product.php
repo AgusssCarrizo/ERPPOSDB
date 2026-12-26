@@ -98,6 +98,22 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    /**
+     * Colores para elegir en la tienda (puede no tener ninguno).
+     */
+    public function colors(): HasMany
+    {
+        return $this->hasMany(ProductColor::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Fotos de la ficha, además de la portada (image_path).
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ProductPhoto::class)->orderBy('position')->orderBy('id');
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
@@ -277,6 +293,30 @@ class Product extends Model
             'sale_price_label' => money($this->sale_price),
             'final_price_label' => money($this->final_price),
         ];
+    }
+
+    /**
+     * Fotos de la ficha de la tienda, en orden. Las generales (color null) van al final y se ven con
+     * cualquier color. La portada solo se suma si no hay fotos por color: si las hay, sería una repetida.
+     *
+     * @return list<array{url: string, color: ?int, alt: string}>
+     */
+    public function gallery(): array
+    {
+        $colors = $this->colors->keyBy('id');
+        [$general, $byColor] = $this->photos->partition(fn (ProductPhoto $photo) => $photo->product_color_id === null);
+
+        $gallery = $byColor->concat($general)->map(fn (ProductPhoto $photo) => [
+            'url' => $photo->url,
+            'color' => $photo->product_color_id,
+            'alt' => trim($this->shop_name.' '.mb_strtolower((string) $colors->get($photo->product_color_id)?->name)),
+        ]);
+
+        if ($byColor->isEmpty() && $this->image_url) {
+            $gallery->prepend(['url' => $this->image_url, 'color' => null, 'alt' => $this->shop_name]);
+        }
+
+        return $gallery->values()->all();
     }
 
     protected function imageUrl(): Attribute

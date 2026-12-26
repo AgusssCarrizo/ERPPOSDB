@@ -1,0 +1,124 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Order;
+use App\Models\Product;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ProductColorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        Storage::fake('public');
+    }
+
+    private function sheets(int $stock = 6): Product
+    {
+        $product = Product::factory()->create(['name' => 'Sábana King 1200 hilos', 'stock' => $stock, 'is_active' => true, 'is_published' => true]);
+        $product->colors()->create(['name' => 'Camel', 'hex' => '#c49e74', 'position' => 0]);
+        $product->colors()->create(['name' => 'Blanco', 'hex' => '#ffffff', 'position' => 1]);
+
+        return $product;
+    }
+
+    public function test_colors_and_photos_are_managed_from_the_erp(): void
+    {
+        $product = Product::factory()->create(['name' => 'Sábana King']);
+
+        $this->post(route('erp.products.colors.store', $product), ['name' => 'Camel', 'hex' => '#c49e74'])->assertSessionHasNoErrors();
+        $this->post(route('erp.products.colors.store', $product), ['name' => 'Camel', 'hex' => '#c49e74'])->assertSessionHasErrorsIn('colors', 'name');
+        $color = $product->colors()->sole();
+
+        $this->post(route('erp.products.photos.store', $product), [
+            'product_color_id' => $color->id,
+            'photos' => [UploadedFile::fake()->create('Gemini_Generated_Image.jpg', 100, 'image/jpeg')],
+        ])->assertSessionHasNoErrors();
+
+        $photo = $product->photos()->sole();
+        $this->assertStringStartsWith('products/sabana-king-camel-', $photo->path);
+        Storage::disk('public')->assertExists($photo->path);
+        $this->get(route('erp.products.show', $product))->assertOk()->assertSee($photo->url);
+
+        // Una foto de otro producto no se puede borrar desde este.
+        $this->delete(route('erp.products.photos.destroy', [Product::factory()->create(), $photo]))->assertNotFound();
+
+        $this->delete(route('erp.products.colors.destroy', [$product, $color]))->assertRedirect();
+        $this->assertSame(0, $product->photos()->count());
+        Storage::disk('public')->assertMissing($photo->path);
+    }
+
+    public function test_gallery_shows_photos_by_color_and_the_cover_only_without_them(): void
+    {
+        $product = $this->sheets();
+        $product->update(['image_path' => 'products/portada.jpg']);
+        $product->photos()->create(['path' => 'products/todos.jpg']);
+        $this->assertSame([null, null], array_column($product->fresh()->gallery(), 'color'));
+
+        $camel = $product->colors->first();
+        $product->photos()->create(['path' => 'products/camel.jpg', 'product_color_id' => $camel->id]);
+        $this->assertSame([$camel->id, null], array_column($product->fresh()->gallery(), 'color'));
+
+        $this->get(route('shop.products.show', $product))->assertOk()->assertSee('Camel')->assertSee('Blanco');
+    }
+
+    public function test_the_chosen_color_travels_to_the_order(): void
+    {
+        $product = $this->sheets();
+        [$camel, $white] = $product->colors;
+
+        $this->postJson(route('shop.cart.store'), ['product_id' => $product->id])->assertUnprocessable();
+        $this->postJson(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $camel->id, 'quantity' => 2])
+            ->assertOk()->assertJson(['message' => 'Agregaste Sábana King 1200 hilos (Camel) al carrito.']);
+        $this->postJson(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $white->id])->assertJson(['count' => 3]);
+        $this->get(route('shop.cart.index'))->assertOk()->assertSee('Camel')->assertSee('Blanco');
+
+        $this->post(route('shop.orders.store'), ['customer_name' => 'Ana', 'customer_phone' => '2302 123456']);
+
+        $order = Order::sole();
+        $this->assertSame(['Sábana King 1200 hilos (Camel)', 'Sábana King 1200 hilos (Blanco)'], $order->items->pluck('product_name')->all());
+        $this->assertStringContainsString('2 × Sábana King 1200 hilos (Camel)', $order->whatsappMessage());
+    }
+
+    public function test_all_colors_share_the_product_stock(): void
+    {
+        $product = $this->sheets(stock: 3);
+        [$camel, $white] = $product->colors;
+
+        $this->post(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $camel->id, 'quantity' => 2]);
+        $this->post(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $white->id, 'quantity' => 5]);
+        $this->assertSame(["{$product->id}-{$camel->id}" => 2, "{$product->id}-{$white->id}" => 1], session('cart'));
+
+        // Se vendieron 2 en el local y se quitó el blanco: queda 1 camel.
+        $product->update(['stock' => 1]);
+        $white->delete();
+        $this->get(route('shop.cart.index'))->assertOk();
+        $this->assertSame(["{$product->id}-{$camel->id}" => 1], session('cart'));
+
+        $this->delete(route('shop.cart.destroy', $product), ['color_id' => $camel->id]);
+        $this->assertSame([], session('cart'));
+    }
+
+    public function test_the_king_sheets_are_loaded_once(): void
+    {
+        $product = Product::factory()->create(['name' => 'Sábana King 1200 hilos', 'description' => null, 'image_path' => null]);
+        $migration = require database_path('migrations/2026_12_26_120001_load_sabana_king_1200_photos.php');
+
+        $migration->up();
+        $migration->up();
+
+        $product->refresh();
+        $this->assertSame(['Camel', 'Gris oscuro', 'Blanco'], $product->colors->pluck('name')->all());
+        $this->assertCount(7, $product->photos);
+        $this->assertStringContainsString('2 fundas', $product->description);
+        $product->photos->pluck('path')->push($product->image_path)->each(fn (string $path) => Storage::disk('public')->assertExists($path));
+    }
+}

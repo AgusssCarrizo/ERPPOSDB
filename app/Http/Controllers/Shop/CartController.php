@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Shop;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductColor;
 use App\Services\Cart;
 use App\Services\VisitTracker;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ class CartController extends Controller
     {
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
+            'color_id' => ['nullable', 'integer'],
             'quantity' => ['nullable', 'integer', 'min:1', 'max:999'],
         ]);
 
@@ -46,13 +48,20 @@ class CartController extends Controller
             return $this->respond($request, $cart, 'Este producto ya no está disponible.', 422);
         }
 
-        $previous = $cart->quantities()[$product->id] ?? 0;
-        $quantity = $cart->add($product, (int) ($validated['quantity'] ?? 1));
+        $color = $this->color($product, $validated['color_id'] ?? null);
+
+        // Sin el color no se puede preparar el pedido (o lo quitaron mientras miraba la página).
+        if ($color === null && $product->colors()->exists()) {
+            return $this->respond($request, $cart, 'Elegí un color disponible.', 422);
+        }
+
+        $previous = $cart->quantities()[Cart::key($product, $color)] ?? 0;
+        $quantity = $cart->add($product, (int) ($validated['quantity'] ?? 1), $color);
         $visits->addedToCart();
 
         $message = $quantity === $previous
             ? "Ya tenés en el carrito todas las unidades que quedan de {$product->shop_name}."
-            : "Agregaste {$product->shop_name} al carrito.";
+            : "Agregaste {$product->shop_name}".($color ? " ({$color->name})" : '').' al carrito.';
 
         // "Comprar ahora" sin JavaScript: agrega y va directo al carrito.
         if ($request->boolean('buy_now') && ! $request->expectsJson()) {
@@ -67,9 +76,12 @@ class CartController extends Controller
      */
     public function update(Request $request, Cart $cart, Product $product): RedirectResponse
     {
-        $validated = $request->validate(['quantity' => ['required', 'integer', 'min:0', 'max:999']]);
+        $validated = $request->validate([
+            'quantity' => ['required', 'integer', 'min:0', 'max:999'],
+            'color_id' => ['nullable', 'integer'],
+        ]);
 
-        $quantity = $cart->set($product, (int) $validated['quantity']);
+        $quantity = $cart->set($product, (int) $validated['quantity'], $this->color($product, $validated['color_id'] ?? null));
 
         return to_route('shop.cart.index')->with(
             'cart_message',
@@ -77,11 +89,19 @@ class CartController extends Controller
         );
     }
 
-    public function destroy(Cart $cart, Product $product): RedirectResponse
+    public function destroy(Request $request, Cart $cart, Product $product): RedirectResponse
     {
-        $cart->remove($product);
+        $cart->remove($product, $this->color($product, $request->integer('color_id')));
 
         return to_route('shop.cart.index');
+    }
+
+    /**
+     * El color elegido, solo si es de ese producto.
+     */
+    private function color(Product $product, ?int $colorId): ?ProductColor
+    {
+        return $colorId ? $product->colors()->find($colorId) : null;
     }
 
     private function respond(Request $request, Cart $cart, string $message, int $status = 200): JsonResponse|RedirectResponse
