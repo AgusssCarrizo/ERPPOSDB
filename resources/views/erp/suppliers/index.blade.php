@@ -36,8 +36,8 @@
                 @endunless
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Proveedor</th>
@@ -50,21 +50,21 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($suppliers as $supplier)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.suppliers.show', $supplier) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $supplier->name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $supplier->cuit ?? 'Sin CUIT' }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-zinc-600">
+                                <td data-label="Contacto" class="px-4 py-3 text-zinc-600">
                                     {{ $supplier->contact_name ?? '—' }}
                                     <span class="block text-xs text-zinc-500">{{ $supplier->phone }}</span>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600">
+                                <td data-label="Última compra" class="px-4 py-3 whitespace-nowrap text-zinc-600">
                                     {{ $supplier->last_purchase_date ? \Illuminate\Support\Carbon::parse($supplier->last_purchase_date)->format('d/m/Y') : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Saldo" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     <x-supplier-balance :balance="$supplier->balance" />
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="cell-full px-4 py-3">
                                     <div class="flex justify-end gap-1">
                                         <a href="{{ route('erp.purchases.create', ['supplier' => $supplier->id]) }}" class="icon-btn" title="Nueva compra"><x-icon name="truck" class="size-4" /></a>
                                         <a href="{{ route('erp.suppliers.payments.create', $supplier) }}" class="icon-btn" title="Registrar pago"><x-icon name="banknotes" class="size-4" /></a>

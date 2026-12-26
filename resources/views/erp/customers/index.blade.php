@@ -24,7 +24,7 @@
         </div>
     </div>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <x-stat-card label="Clientes" :value="$countByOrigin->sum()" icon="users" tone="indigo" />
         <x-stat-card :label="'Te deben · '.$stats['debtors'].' '.($stats['debtors'] === 1 ? 'cliente' : 'clientes')" :value="money($stats['debt'])" icon="banknotes"
                      :tone="$stats['debt'] > 0 ? 'rose' : 'emerald'" :href="route('erp.customers.index', ['ver' => 'deuda'])" />
@@ -32,7 +32,7 @@
         <x-stat-card label="Encargos con stock" :value="$stats['ready']" icon="check" tone="emerald" :href="route('erp.backorders.index', ['estado' => 'listos'])" />
     </div>
 
-    <div class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+    <div class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <form method="GET" class="flex min-w-64 flex-1 gap-3">
             @if ($origin)
                 <input type="hidden" name="origen" value="{{ $origin->value }}">
@@ -53,7 +53,7 @@
                 <a href="{{ $filterUrl(['origen' => $option->value]) }}" class="{{ $pill($origin === $option) }}">{{ $option->label() }} <span class="opacity-60 tabular-nums">{{ $countByOrigin[$option->value] ?? 0 }}</span></a>
             @endforeach
         </div>
-        <div class="flex flex-wrap gap-1 border-l border-zinc-200 pl-3">
+        <div class="flex flex-wrap gap-1 border-zinc-200 md:border-l md:pl-3">
             @foreach (['deuda' => 'Con deuda', 'encargos' => 'Con encargos'] as $value => $label)
                 {{-- Tocar el filtro activo lo saca --}}
                 <a href="{{ $filterUrl(['ver' => $situation === $value ? null : $value]) }}" class="{{ $pill($situation === $value) }}">{{ $label }}</a>
@@ -74,7 +74,7 @@
             </div>
         @else
             <div class="relative overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Cliente</th>
@@ -89,15 +89,15 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($customers as $customer)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.customers.show', $customer) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $customer->name }}</a>
                                     @if ($customer->instagram)
                                         <span class="block text-xs text-zinc-500">{{ '@'.$customer->instagram }}</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3"><x-customer-origin :origin="$customer->origin" /></td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600">{{ $customer->phone ?? '—' }}</td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td data-label="Origen" class="px-4 py-3"><x-customer-origin :origin="$customer->origin" /></td>
+                                <td data-label="Teléfono" class="px-4 py-3 whitespace-nowrap text-zinc-600">{{ $customer->phone ?? '—' }}</td>
+                                <td data-label="Encargos" class="px-4 py-3 whitespace-nowrap">
                                     @if ($customer->ready_count > 0)
                                         <span class="inline-flex rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/20 ring-inset">{{ $customer->ready_count }} con stock</span>
                                     @endif
@@ -107,11 +107,11 @@
                                         <span class="text-zinc-400">—</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">
+                                <td data-label="Última compra" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">
                                     {{ $customer->last_sale_at ? \Illuminate\Support\Carbon::parse($customer->last_sale_at)->format('d/m/Y') : '—' }}
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums"><x-customer-balance :balance="$customer->balance" /></td>
-                                <td class="px-4 py-3">
+                                <td data-label="Saldo" class="px-4 py-3 text-right whitespace-nowrap tabular-nums"><x-customer-balance :balance="$customer->balance" /></td>
+                                <td class="cell-full px-4 py-3">
                                     <div class="flex justify-end gap-1">
                                         @if ($url = whatsapp_url($customer->phone))
                                             <a href="{{ $url }}" target="_blank" rel="noopener" class="icon-btn" title="Escribirle por WhatsApp"><x-icon name="chat" class="size-4" /></a>

@@ -12,7 +12,7 @@
                 <h1 class="text-2xl font-semibold tracking-tight">Tienda online</h1>
                 <p class="mt-1 text-sm text-zinc-500">Textos e imágenes de la tienda. Los productos salen del ERP: publicados, activos y con stock.</p>
             </div>
-            <div class="flex gap-3">
+            <div class="form-actions flex gap-3">
                 <a href="{{ route('shop.home') }}" target="_blank" class="btn-secondary">
                     <x-icon name="eye" class="size-4" /> Ver tienda
                 </a>
@@ -21,14 +21,14 @@
         </div>
 
         {{-- Qué productos se ven --}}
-        <div class="mb-6 grid gap-4 sm:grid-cols-2">
+        <div class="mb-6 grid grid-cols-2 gap-4">
             <x-stat-card label="Productos a la venta en la tienda" :value="$publishedCount" icon="globe" tone="emerald"
                          :href="route('erp.products.index', ['channel' => 'web'])" />
             <x-stat-card label="Destacados ❤ en “Lo más buscado”" :value="$featuredCount" icon="heart" tone="rose"
                          :href="route('erp.products.index', ['channel' => 'featured'])" />
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
             <div class="space-y-6 lg:col-span-2">
                 {{-- Portada --}}
                 <section class="card">
@@ -195,7 +195,7 @@
                 <a href="{{ route('erp.categories.index') }}" class="text-indigo-600 hover:underline">cada categoría</a>.
             </p>
         </div>
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
             @foreach (\App\Enums\StoreSection::cases() as $section)
                 <x-form.photo :name="$section->value.'_image'" :title="'Foto de '.$section->label()" :url="$settings->sectionImageUrl($section)"
                               :uploaded="$settings->{$section->value.'_image_path'} !== null"
@@ -218,7 +218,7 @@
                 <textarea id="about_story" name="about_story" rows="8" maxlength="2000" class="form-input">{{ old('about_story', $settings->about_story ?: $settings::DEFAULT_ABOUT_STORY) }}</textarea>
             </x-form.field>
         </section>
-        <div class="grid gap-6 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
             <x-form.photo name="about_hero_image" title="Foto principal" :url="$settings->about_hero_image_url" :uploaded="$settings->about_hero_image_path !== null"
                           hint="Horizontal. Va arriba de todo, con el título encima." />
             <x-form.photo name="about_story_image" title="Foto de la historia" :url="$settings->about_story_image_url" :uploaded="$settings->about_story_image_path !== null"

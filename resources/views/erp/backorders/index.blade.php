@@ -32,7 +32,7 @@
             </div>
         @else
             <div class="relative overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Fecha</th>
@@ -48,12 +48,12 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($backorders as $backorder)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $backorder->created_at->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3">
+                                <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $backorder->created_at->format('d/m/Y') }}</td>
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.customers.show', $backorder->customer) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $backorder->customer->name }}</a>
                                     <span class="mt-1 block"><x-customer-origin :origin="$backorder->customer->origin" /></span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Producto" class="cell-full px-4 py-3">
                                     {{ $backorder->product_name }}
                                     @unless ($backorder->product)
                                         <span class="block text-xs text-zinc-500">No está cargado en Productos</span>
@@ -62,11 +62,11 @@
                                         <span class="block text-xs text-zinc-500">{{ $backorder->notes }}</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ $backorder->quantity }}</td>
-                                <td class="px-4 py-3 text-right text-zinc-600 tabular-nums">{{ $backorder->product?->stock ?? '—' }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ $backorder->deposit > 0 ? money($backorder->deposit) : '—' }}</td>
-                                <td class="px-4 py-3">@include('erp.backorders._status')</td>
-                                <td class="px-4 py-3 text-right">@include('erp.backorders._actions')</td>
+                                <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">{{ $backorder->quantity }}</td>
+                                <td data-label="Stock hoy" class="px-4 py-3 text-right text-zinc-600 tabular-nums">{{ $backorder->product?->stock ?? '—' }}</td>
+                                <td data-label="Seña" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ $backorder->deposit > 0 ? money($backorder->deposit) : '—' }}</td>
+                                <td data-label="Estado" class="px-4 py-3">@include('erp.backorders._status')</td>
+                                <td class="cell-full px-4 py-3 text-right">@include('erp.backorders._actions')</td>
                             </tr>
                         @endforeach
                     </tbody>

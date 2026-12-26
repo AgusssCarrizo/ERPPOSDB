@@ -10,7 +10,7 @@
         <div class="flex min-w-0 items-center gap-3">
             <a href="{{ route('erp.products.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
             <div class="min-w-0">
-                <h1 class="truncate text-2xl font-semibold tracking-tight">{{ $product->name }}</h1>
+                <h1 class="break-words sm:truncate text-2xl font-semibold tracking-tight">{{ $product->name }}</h1>
                 <p class="text-sm text-zinc-500">
                     <span class="font-mono">{{ $product->sku }}</span>
                     @if ($product->category) · {{ $product->category->name }} @endif
@@ -32,7 +32,7 @@
         </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Imagen y descripción --}}
         <div class="space-y-6">
             <div class="card overflow-hidden">
@@ -173,7 +173,7 @@
             {{-- Canales --}}
             <section class="card">
                 <header class="card-header"><h2 class="font-medium">Canales de venta</h2></header>
-                <div class="grid gap-px bg-zinc-100 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-px bg-zinc-100 sm:grid-cols-2">
                     <div class="flex items-center gap-3 bg-white p-5">
                         <span @class(['grid size-10 place-items-center rounded-lg', 'bg-emerald-50 text-emerald-600' => $product->is_active, 'bg-zinc-100 text-zinc-400' => ! $product->is_active])>
                             <x-icon name="calculator" />

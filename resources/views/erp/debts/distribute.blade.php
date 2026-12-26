@@ -24,7 +24,7 @@
                 <x-form.field label="¿Cuánta ganancia van a repartir?" for="amount" required class="sm:col-span-2">
                     <div class="relative">
                         <span class="input-prefix">$</span>
-                        <input type="number" step="0.01" min="0.01" id="amount" name="amount" x-model="amount" class="form-input pl-7 tabular-nums" required autofocus>
+                        <input type="number" inputmode="decimal" step="0.01" min="0.01" id="amount" name="amount" x-model="amount" class="form-input pl-7 tabular-nums" required autofocus>
                     </div>
                     {{-- Solo de referencia: no descuenta lo que ya se repartió --}}
                     <p class="mt-2 text-xs text-zinc-500">
@@ -78,7 +78,7 @@
                                 </label>
                                 <div class="relative w-44 shrink-0">
                                     <span class="input-prefix">$</span>
-                                    <input type="number" step="0.01" min="0" max="{{ $debt->balance }}" id="payment-{{ $debt->id }}" name="payments[{{ $debt->id }}]"
+                                    <input type="number" inputmode="decimal" step="0.01" min="0" max="{{ $debt->balance }}" id="payment-{{ $debt->id }}" name="payments[{{ $debt->id }}]"
                                            x-model="payments[{{ $debt->id }}]" @input="manual = true" class="form-input pl-7 text-right tabular-nums" placeholder="0">
                                 </div>
                             </div>

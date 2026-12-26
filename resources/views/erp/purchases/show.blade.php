@@ -27,8 +27,8 @@
                 <h2 class="flex items-center gap-2 font-medium text-amber-900"><x-icon name="warning" class="size-5 text-amber-600" /> Revisá los precios</h2>
                 <p class="text-sm text-amber-800">Estos productos llegaron con otro costo. El precio de venta no se cambió: decidí vos si lo actualizás.</p>
             </header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Producto</th>
@@ -46,29 +46,29 @@
                                 $newMargin = $item->unit_cost > 0 ? ($product->sale_price - $item->unit_cost) / $item->unit_cost * 100 : null;
                             @endphp
                             <tr>
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.products.show', $product) }}" class="font-medium hover:text-indigo-600">{{ $product->name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $product->sku }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Costo" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     <span class="text-zinc-400 line-through">{{ money($item->previous_cost) }}</span>
                                     <span @class(['block font-medium', 'text-rose-600' => $item->unit_cost > $item->previous_cost, 'text-emerald-600' => $item->unit_cost < $item->previous_cost])>
                                         {{ money($item->unit_cost) }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($product->sale_price) }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Precio actual" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($product->sale_price) }}</td>
+                                <td data-label="Margen" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     <span class="text-zinc-400">{{ $oldMargin === null ? '—' : percent(round($oldMargin, 1)) }}</span>
                                     <span @class(['block font-medium', 'text-rose-600' => $newMargin !== null && $newMargin < 15])>
                                         {{ $newMargin === null ? '—' : percent(round($newMargin, 1)) }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Precio nuevo (sin IVA)" class="cell-full px-4 py-3">
                                     <form method="POST" action="{{ route('erp.purchases.price-review', $item) }}" class="flex flex-wrap items-center gap-2">
                                         @csrf
                                         <div class="relative w-32">
                                             <span class="input-prefix">$</span>
-                                            <input type="number" step="0.01" min="0" name="sale_price" value="{{ $item->suggested_price }}" class="form-input py-1.5 pl-7 tabular-nums" aria-label="Precio nuevo">
+                                            <input type="number" inputmode="decimal" step="0.01" min="0" name="sale_price" value="{{ $item->suggested_price }}" class="form-input py-1.5 pl-7 tabular-nums" aria-label="Precio nuevo">
                                         </div>
                                         <button type="submit" name="action" value="apply" class="btn-primary px-3 py-1.5 text-xs">Aplicar</button>
                                         <button type="submit" name="action" value="keep" class="btn-secondary px-3 py-1.5 text-xs" formnovalidate>Dejar igual</button>
@@ -83,12 +83,12 @@
         </section>
     @endif
 
-    <div class="grid gap-6 lg:grid-cols-3">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {{-- Detalle --}}
         <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header"><h2 class="font-medium">Productos recibidos</h2></header>
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Producto</th>
@@ -100,18 +100,18 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($purchase->items as $item)
                             <tr>
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product->name }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $item->product->sku }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">+{{ $item->quantity }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">+{{ $item->quantity }}</td>
+                                <td data-label="Costo unit." class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     {{ money($item->unit_cost) }}
                                     @if ($item->cost_changed)
                                         <span class="block text-xs text-zinc-400">antes {{ money($item->previous_cost) }}</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
+                                <td data-label="Subtotal" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->subtotal) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

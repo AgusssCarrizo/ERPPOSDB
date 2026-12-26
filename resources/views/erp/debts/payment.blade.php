@@ -27,7 +27,7 @@
                     <div class="flex gap-2">
                         <div class="relative flex-1">
                             <span class="input-prefix">$</span>
-                            <input type="number" step="0.01" min="0.01" id="amount" name="amount" x-model="amount" class="form-input pl-7 tabular-nums" required autofocus>
+                            <input type="number" inputmode="decimal" step="0.01" min="0.01" id="amount" name="amount" x-model="amount" class="form-input pl-7 tabular-nums" required autofocus>
                         </div>
                         <button type="button" class="btn-secondary whitespace-nowrap" @click="amount = @js($debt->balance)">Todo</button>
                     </div>

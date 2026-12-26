@@ -14,24 +14,24 @@
          })"
          @keydown.window.f2.prevent="$refs.search.focus()"
          @keydown.window.f9.prevent="charge()"
-         class="grid gap-6 lg:grid-cols-5">
+         class="grid grid-cols-1 gap-6 pb-20 lg:grid-cols-5 lg:pb-0">
 
         {{-- Productos --}}
         <section class="lg:col-span-3">
             <div class="relative">
                 <span class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-zinc-400"><x-icon name="search" /></span>
-                <input type="search" x-ref="search" x-model="query" @keydown.enter.prevent="searchEnter" autofocus autocomplete="off"
+                <input type="search" x-ref="search" x-model="query" @keydown.enter.prevent="searchEnter" autocomplete="off"
                        class="form-input py-3 pl-11 text-base" placeholder="Buscar por nombre, SKU o escanear código…  (F2)">
             </div>
 
             @if ($categories->isNotEmpty())
-                <div class="mt-3 flex flex-wrap gap-2">
+                <div class="no-scrollbar -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0">
                     <button type="button" @click="categoryId = null"
-                            class="rounded-full px-3 py-1 text-sm font-medium transition"
+                            class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition"
                             :class="categoryId === null ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 ring-1 ring-zinc-200 hover:bg-zinc-100'">Todas</button>
                     @foreach ($categories as $category)
                         <button type="button" @click="categoryId = {{ $category->id }}"
-                                class="rounded-full px-3 py-1 text-sm font-medium transition"
+                                class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition"
                                 :class="categoryId === {{ $category->id }} ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 ring-1 ring-zinc-200 hover:bg-zinc-100'">{{ $category->name }}</button>
                     @endforeach
                 </div>
@@ -71,9 +71,22 @@
             </div>
         </section>
 
-        {{-- Venta actual --}}
-        <aside class="lg:col-span-2 lg:sticky lg:top-24 lg:self-start">
-            <section class="card overflow-hidden">
+        {{-- Celular: resumen fijo abajo; abre la venta --}}
+        <div x-show="cart.length || customer" x-cloak
+             class="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden">
+            <button type="button" @click="openSale" class="btn-primary w-full justify-between py-3 text-base">
+                <span x-text="cart.length ? `Ver venta · ${units} ${units === 1 ? 'unidad' : 'unidades'}` : `Venta de ${customer?.name}`" class="truncate"></span>
+                <span class="tabular-nums" x-text="money(total)"></span>
+            </button>
+        </div>
+
+        {{-- Venta actual: al costado en la compu; en el celular tapa la pantalla al abrirla --}}
+        <aside class="max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:bg-white lg:sticky lg:top-24 lg:col-span-2 lg:self-start"
+               :class="saleOpen || 'max-lg:hidden'">
+            <button type="button" @click="closeSale" class="sticky top-0 z-30 flex w-full items-center gap-2 border-b border-zinc-200 bg-white px-4 py-3.5 text-sm font-medium text-indigo-600 lg:hidden">
+                <x-icon name="arrow-left" class="size-5" /> Seguir agregando productos
+            </button>
+            <section class="card max-lg:rounded-none max-lg:border-0 lg:overflow-hidden">
                 <header class="card-header flex items-center justify-between">
                     <h2 class="font-medium">Venta <span class="text-sm font-normal text-zinc-500" x-show="units" x-text="`· ${units} ${units === 1 ? 'unidad' : 'unidades'}`"></span></h2>
                     <button type="button" x-show="cart.length" x-cloak @click="clearCart" class="text-sm text-zinc-500 hover:text-rose-600">Vaciar</button>
@@ -121,21 +134,22 @@
                 </div>
 
                 {{-- Líneas --}}
-                <div class="max-h-[40vh] divide-y divide-zinc-100 overflow-y-auto">
+                <div class="divide-y divide-zinc-100 lg:max-h-[40vh] lg:overflow-y-auto">
                     <template x-for="(line, index) in cart" :key="line.product_id">
                         <div class="px-4 py-3">
-                            <div class="flex items-start gap-3">
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-medium" x-text="line.name"></p>
+                            <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:items-start">
+                                {{-- En el celular el nombre va en su propio renglón, entero --}}
+                                <div class="w-full min-w-0 sm:w-auto sm:flex-1">
+                                    <p class="text-sm sm:truncate font-medium" x-text="line.name"></p>
                                     <p class="text-xs text-zinc-500 tabular-nums" x-text="money(line.price)"></p>
                                 </div>
                                 <div class="flex items-center rounded-md ring-1 ring-zinc-300">
-                                    <button type="button" @click="decrement(line)" class="grid size-8 place-items-center text-zinc-500 hover:text-zinc-900" title="Uno menos"><x-icon name="minus" class="size-4" /></button>
-                                    <input type="number" min="1" :max="line.stock" x-model.number="line.quantity" @change="fixQuantity(line)"
+                                    <button type="button" @click="decrement(line)" class="grid size-10 place-items-center text-zinc-500 hover:text-zinc-900 lg:size-8" title="Uno menos"><x-icon name="minus" class="size-4" /></button>
+                                    <input type="number" inputmode="numeric" min="1" :max="line.stock" x-model.number="line.quantity" @change="fixQuantity(line)"
                                            class="w-12 border-0 bg-transparent p-0 text-center text-sm tabular-nums focus:ring-0 focus:outline-none" aria-label="Cantidad">
-                                    <button type="button" @click="increment(line)" class="grid size-8 place-items-center text-zinc-500 hover:text-zinc-900" title="Uno más"><x-icon name="plus" class="size-4" /></button>
+                                    <button type="button" @click="increment(line)" class="grid size-10 place-items-center text-zinc-500 hover:text-zinc-900 lg:size-8" title="Uno más"><x-icon name="plus" class="size-4" /></button>
                                 </div>
-                                <p class="w-24 pt-1 text-right text-sm font-medium tabular-nums" x-text="money(line.price * line.quantity)"></p>
+                                <p class="ml-auto w-24 text-right text-sm sm:pt-1 font-medium tabular-nums" x-text="money(line.price * line.quantity)"></p>
                                 <button type="button" @click="remove(index)" class="icon-btn size-7 hover:bg-rose-50 hover:text-rose-600" title="Quitar"><x-icon name="x" class="size-4" /></button>
                             </div>
                             <p x-show="lineError(index)" x-text="lineError(index)" x-cloak class="mt-1 text-xs text-rose-600"></p>
@@ -158,10 +172,10 @@
                         <span class="text-zinc-500">Descuento</span>
                         <div class="flex items-center gap-2">
                             <div class="flex rounded-md text-xs ring-1 ring-zinc-300">
-                                <button type="button" @click="discountMode = '$'" class="rounded-l-md px-2 py-1" :class="discountMode === '$' ? 'bg-zinc-900 text-white' : 'text-zinc-500'">$</button>
-                                <button type="button" @click="discountMode = '%'" class="rounded-r-md px-2 py-1" :class="discountMode === '%' ? 'bg-zinc-900 text-white' : 'text-zinc-500'">%</button>
+                                <button type="button" @click="discountMode = '$'" class="rounded-l-md px-3.5 py-2 lg:px-2 lg:py-1" :class="discountMode === '$' ? 'bg-zinc-900 text-white' : 'text-zinc-500'">$</button>
+                                <button type="button" @click="discountMode = '%'" class="rounded-r-md px-3.5 py-2 lg:px-2 lg:py-1" :class="discountMode === '%' ? 'bg-zinc-900 text-white' : 'text-zinc-500'">%</button>
                             </div>
-                            <input type="number" min="0" step="0.01" x-model="discountValue" class="form-input w-24 py-1 text-right tabular-nums" placeholder="0" aria-label="Descuento">
+                            <input type="number" inputmode="decimal" min="0" step="0.01" x-model="discountValue" class="form-input w-24 py-1 text-right tabular-nums" placeholder="0" aria-label="Descuento">
                         </div>
                     </div>
                     <p x-show="discount > 0" x-cloak class="-mt-1 text-right text-xs text-emerald-700 tabular-nums" x-text="`− ${money(discount)}`"></p>
@@ -197,10 +211,10 @@
                             {{-- Efectivo: con cuánto paga y vuelto --}}
                             <div x-show="isCash" x-cloak class="space-y-2">
                                 <label for="tendered" class="block text-sm font-medium text-zinc-700">Paga con</label>
-                                <div class="flex gap-2">
-                                    <div class="relative flex-1">
+                                <div class="flex flex-wrap gap-2">
+                                    <div class="relative min-w-32 flex-1">
                                         <span class="input-prefix">$</span>
-                                        <input type="number" id="tendered" min="0" step="0.01" x-model="tendered" class="form-input pl-7 tabular-nums" placeholder="Justo">
+                                        <input type="number" inputmode="decimal" id="tendered" min="0" step="0.01" x-model="tendered" class="form-input pl-7 tabular-nums" placeholder="Justo">
                                     </div>
                                     <template x-for="amount in cashSuggestions" :key="amount">
                                         <button type="button" @click="tendered = amount" class="btn-secondary px-2.5 tabular-nums" x-text="amount.toLocaleString('es-AR')"></button>
@@ -232,7 +246,7 @@
                                     </select>
                                     <div class="relative w-32">
                                         <span class="input-prefix">$</span>
-                                        <input type="number" min="0" step="0.01" x-model="payment.amount" class="form-input pl-7 tabular-nums" aria-label="Importe">
+                                        <input type="number" inputmode="decimal" min="0" step="0.01" x-model="payment.amount" class="form-input pl-7 tabular-nums" aria-label="Importe">
                                     </div>
                                     <button type="button" @click="removeSplitPayment(index)" class="icon-btn mt-1 hover:bg-rose-50 hover:text-rose-600" title="Quitar"><x-icon name="x" class="size-4" /></button>
                                 </div>
@@ -271,7 +285,7 @@
                         <span x-show="!saving" x-text="blocker ?? chargeLabel"></span>
                         <span x-show="saving" x-cloak>Registrando…</span>
                     </button>
-                    <p class="text-center text-xs text-zinc-400">F2 buscar · F9 cobrar</p>
+                    <p class="text-center text-xs text-zinc-400 max-lg:hidden">F2 buscar · F9 cobrar</p>
                 </div>
             </section>
         </aside>

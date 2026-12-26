@@ -68,6 +68,7 @@ Rutas bajo `/erp` (nombres `erp.*`), URLs en español (`productos`, `categorias`
 - Validación en FormRequests con mensajes y atributos en español.
 - Movimientos de stock, compras y pagos son **inmutables** (se corrigen con otro movimiento). Pendiente: "anular compra".
 - Imágenes subidas en disco `public` (`products/`, `categories/`); `php artisan storage:link` ya hecho.
+- **Celular** (reglas en `app.css`, menos de 768 px): toda tabla del ERP/POS lleva `stack-table` y cada `<td>` su `data-label` (o `cell-title` / `cell-full`), así cada fila se ve como tarjeta. Filtros con `filter-bar`; Cancelar/Guardar con `form-actions` (quedan fijos abajo). Grillas con `grid-cols-1` de base (si no, se desbordan). En el POS la venta se abre a pantalla completa (`saleOpen`).
 - Tests: feature tests con `RefreshDatabase` y `$this->withoutVite()`; correr `php artisan test` + `vendor/bin/pint` + `npm run build` al terminar.
 
 ## Diseño de marca (de su plantilla de Canva `helper/canva.png`)

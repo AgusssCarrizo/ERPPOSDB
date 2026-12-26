@@ -30,8 +30,8 @@
                 <p class="mt-1 text-sm text-zinc-500">Cuando alguien compre desde la tienda, aparece acá.</p>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Pedido</th>
@@ -46,18 +46,18 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($orders as $order)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="cell-title px-4 py-3 whitespace-nowrap">
                                     <a href="{{ route('erp.orders.show', $order) }}" class="font-mono font-medium text-zinc-900 hover:text-indigo-600">{{ $order->number }}</a>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $order->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="px-4 py-3">
+                                <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $order->created_at->format('d/m/Y H:i') }}</td>
+                                <td data-label="Cliente" class="px-4 py-3">
                                     {{ $order->customer_name }}
                                     <span class="block text-xs text-zinc-500">{{ $order->customer_phone }}</span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Estado" class="px-4 py-3">
                                     <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $order->status->badgeClasses() }}">{{ $order->status->label() }}</span>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td data-label="Cobro" class="px-4 py-3 whitespace-nowrap">
                                     @if ($order->isPaid())
                                         {{ $order->payment_method->label() }}
                                     @elseif ($order->status->holdsStock())
@@ -66,8 +66,8 @@
                                         <span class="text-zinc-400">—</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ (int) $order->units }}</td>
-                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($order->total) }}</td>
+                                <td data-label="Unidades" class="px-4 py-3 text-right tabular-nums">{{ (int) $order->units }}</td>
+                                <td data-label="Total" class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($order->total) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

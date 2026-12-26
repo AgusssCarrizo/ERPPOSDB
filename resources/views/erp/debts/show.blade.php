@@ -9,7 +9,7 @@
         <div class="flex min-w-0 items-center gap-3">
             <a href="{{ route('erp.debts.index') }}" class="icon-btn" title="Volver"><x-icon name="arrow-left" /></a>
             <div class="min-w-0">
-                <h1 class="truncate text-2xl font-semibold tracking-tight">{{ $debt->name }}</h1>
+                <h1 class="break-words sm:truncate text-2xl font-semibold tracking-tight">{{ $debt->name }}</h1>
                 <p class="text-sm text-zinc-500">{{ collect([$debt->date->format('d/m/Y'), $debt->partner ? "La puso {$debt->partner->name}" : null, $debt->note])->filter()->implode(' · ') }}</p>
             </div>
         </div>
@@ -21,7 +21,7 @@
         </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <x-stat-card label="Deuda" :value="money($debt->amount)" icon="receipt" />
         <x-stat-card label="Devuelto" :value="money($debt->paid)" icon="check" tone="emerald" />
         <x-stat-card label="Falta devolver" :value="money($debt->balance)" icon="banknotes" :tone="$debt->balance > 0 ? 'rose' : 'emerald'" />

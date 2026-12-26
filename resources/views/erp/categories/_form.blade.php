@@ -1,7 +1,7 @@
 {{--
     Formulario compartido por create y edit. Variables: $category
 --}}
-<div class="grid gap-6 lg:grid-cols-3">
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     <section class="card lg:col-span-2">
         <header class="card-header">
             <h2 class="font-medium">Datos de la categoría</h2>
@@ -12,7 +12,7 @@
             </x-form.field>
 
             <x-form.field label="Orden en el catálogo" for="position" required hint="Las categorías se muestran de menor a mayor.">
-                <input type="number" min="0" step="1" id="position" name="position" value="{{ old('position', $category->position) }}" class="form-input tabular-nums" required>
+                <input type="number" inputmode="numeric" min="0" step="1" id="position" name="position" value="{{ old('position', $category->position) }}" class="form-input tabular-nums" required>
             </x-form.field>
 
             <x-form.field label="URL en la tienda" for="slug" hint="Dejalo vacío para generarlo a partir del nombre.">

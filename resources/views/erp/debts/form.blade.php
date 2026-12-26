@@ -33,7 +33,7 @@
                 <x-form.field label="Importe" for="amount" required>
                     <div class="relative">
                         <span class="input-prefix">$</span>
-                        <input type="number" step="0.01" min="0.01" id="amount" name="amount" value="{{ old('amount', $debt->amount) }}" class="form-input pl-7 tabular-nums" required>
+                        <input type="number" inputmode="decimal" step="0.01" min="0.01" id="amount" name="amount" value="{{ old('amount', $debt->amount) }}" class="form-input pl-7 tabular-nums" required>
                     </div>
                 </x-form.field>
 

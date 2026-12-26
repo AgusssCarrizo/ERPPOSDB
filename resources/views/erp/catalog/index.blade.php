@@ -21,7 +21,7 @@
               @js(array_map('strval', old('categories', $selectable->pluck('id')->all()))),
               {{ $perPage }},
           )"
-          class="mt-6 grid gap-6 lg:grid-cols-3">
+          class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
 
         {{-- Secciones --}}
         <ol class="space-y-6 lg:col-span-2">

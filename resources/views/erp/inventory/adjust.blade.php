@@ -57,9 +57,9 @@
                     </div>
                 </div>
 
-                <div class="grid gap-5 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
                     <x-form.field for="quantity" required label="Cantidad">
-                        <input type="number" id="quantity" name="quantity" x-model.number="quantity" step="1" :min="mode === 'count' ? 0 : 1"
+                        <input type="number" inputmode="numeric" id="quantity" name="quantity" x-model.number="quantity" step="1" :min="mode === 'count' ? 0 : 1"
                                class="form-input tabular-nums" :placeholder="mode === 'count' ? 'Unidades contadas' : 'Unidades'" required>
                     </x-form.field>
 

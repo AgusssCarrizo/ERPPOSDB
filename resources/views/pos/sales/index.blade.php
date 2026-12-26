@@ -16,8 +16,8 @@
     </div>
 
     {{-- Resumen del período --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <div class="sm:col-span-2">
+    <div class="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-6">
+        <div class="col-span-2">
             <x-stat-card :label="($isToday ? 'Vendido hoy' : 'Vendido en el período').' · '.$stats['count'].' '.($stats['count'] === 1 ? 'venta' : 'ventas')" :value="money($stats['total'])" icon="receipt" tone="indigo" />
         </div>
         @foreach ($methods as $method)
@@ -29,7 +29,7 @@
         <p class="mt-2 text-xs text-zinc-500">De lo vendido, {{ money($stats['on_account']) }} quedaron en cuenta corriente de clientes.</p>
     @endif
 
-    <form method="GET" class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+    <form method="GET" class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <label class="flex items-center gap-2 text-sm text-zinc-500">
             Desde <input type="date" name="from" value="{{ $filters['from'] ?? '' }}" class="form-input w-auto" onchange="this.form.submit()">
         </label>
@@ -56,8 +56,8 @@
                 <a href="{{ route('pos.index') }}" class="btn-primary mt-5"><x-icon name="calculator" class="size-4" /> Ir a vender</a>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                         <tr>
                             <th class="px-4 py-3">Venta</th>
@@ -71,14 +71,14 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($sales as $sale)
                             <tr class="hover:bg-zinc-50/70">
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td class="cell-title px-4 py-3 whitespace-nowrap">
                                     <a href="{{ route('pos.sales.show', $sale) }}" class="font-mono font-medium text-zinc-900 hover:text-indigo-600">{{ $sale->number }}</a>
                                     @if ($sale->customer)
                                         <span class="block text-xs text-zinc-500">{{ $sale->customer->name }}</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="px-4 py-3">
+                                <td data-label="Fecha" class="px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
+                                <td data-label="Pago" class="px-4 py-3">
                                     <div class="flex flex-wrap gap-1">
                                         @foreach ($sale->payments as $payment)
                                             <span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $payment->method->badgeClasses() }}"
@@ -91,9 +91,9 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-right tabular-nums">{{ (int) $sale->units }}</td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap text-zinc-500 tabular-nums">{{ $sale->discount > 0 ? '− '.money($sale->discount) : '—' }}</td>
-                                <td class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($sale->total) }}</td>
+                                <td data-label="Unidades" class="px-4 py-3 text-right tabular-nums">{{ (int) $sale->units }}</td>
+                                <td data-label="Descuento" class="px-4 py-3 text-right whitespace-nowrap text-zinc-500 tabular-nums">{{ $sale->discount > 0 ? '− '.money($sale->discount) : '—' }}</td>
+                                <td data-label="Total" class="px-4 py-3 text-right font-medium whitespace-nowrap tabular-nums">{{ money($sale->total) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

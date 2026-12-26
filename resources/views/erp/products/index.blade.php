@@ -41,7 +41,7 @@
 
     {{-- Filtros: cada select envía el formulario al cambiar --}}
     <form method="GET" action="{{ route('erp.products.index') }}"
-          class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
+          class="filter-bar mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white p-3">
         <div class="relative min-w-56 flex-1">
             <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
             <input type="search" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Buscar por nombre, SKU o código de barras…"
@@ -110,8 +110,8 @@
                 </a>
             </div>
         @else
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-zinc-200 text-sm">
+            <div class="relative overflow-x-auto">
+                <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                     <thead class="bg-zinc-50 text-left text-xs font-medium uppercase tracking-wide text-zinc-500">
                         <tr>
                             <th class="px-4 py-3">Producto</th>
@@ -129,7 +129,7 @@
                             <tr x-data="productRow(@js(route('erp.products.pricing', $product)), @js($product->pricingSummary()))"
                                 :class="saved ? 'bg-emerald-50' : 'hover:bg-zinc-50/70'"
                                 @class(['transition-colors duration-500', 'opacity-60' => ! $product->is_active])>
-                                <td class="px-4 py-3">
+                                <td class="cell-title px-4 py-3">
                                     <a href="{{ route('erp.products.show', $product) }}" class="flex items-center gap-3">
                                         @if ($product->image_url)
                                             <img src="{{ $product->image_url }}" alt="" class="size-10 shrink-0 rounded-lg object-cover ring-1 ring-zinc-200">
@@ -145,7 +145,7 @@
                                     </a>
                                 </td>
                                 {{-- Categoría: se guarda al elegirla en el desplegable --}}
-                                <td class="px-4 py-3 whitespace-nowrap"
+                                <td data-label="Categoría" class="px-4 py-3 whitespace-nowrap"
                                     x-data="quickField(@js(route('erp.products.quick-update', $product)), 'category_id', @js($product->category_id))">
                                     <select @change="save($event.target.value ? Number($event.target.value) : null)" :value="value ?? ''"
                                             class="quick-select" :class="{ 'quick-select-saved': saved, 'opacity-50': saving, 'inline-input-error': error }"
@@ -158,11 +158,11 @@
                                     <p x-show="error" x-text="error" x-cloak class="inline-error ml-0"></p>
                                     <span class="block text-xs text-zinc-500">{{ $product->brand?->name }}</span>
                                 </td>
-                                <td class="px-4 py-3 whitespace-nowrap">
+                                <td data-label="Stock" class="px-4 py-3 whitespace-nowrap">
                                     <x-stock-badge :product="$product" />
                                 </td>
-                                {{-- Margen: doble click para editar (recalcula el precio) --}}
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums" @dblclick="edit('margin')">
+                                {{-- Margen: doble click (o un toque en el celular) para editar (recalcula el precio) --}}
+                                <td data-label="Margen" class="px-4 py-3 text-right whitespace-nowrap tabular-nums" @dblclick="edit('margin')" @click="tap('margin')">
                                     <span x-show="editing !== 'margin'"
                                           x-text="pricing.margin_label"
                                           :title="pricing.has_cost ? 'Doble click para editar' : 'Cargá el costo para poder editar el margen'"
@@ -183,12 +183,12 @@
                                     <p x-show="editing === 'margin' && error" x-text="error" x-cloak class="inline-error"></p>
                                 </td>
 
-                                {{-- IVA: doble click para editar (sugiere las alícuotas comunes, acepta cualquiera) --}}
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums" @dblclick="edit('tax_rate')">
+                                {{-- IVA: doble click (o un toque en el celular) para editar (sugiere las alícuotas comunes, acepta cualquiera) --}}
+                                <td data-label="IVA" class="px-4 py-3 text-right whitespace-nowrap tabular-nums" @dblclick="edit('tax_rate')" @click="tap('tax_rate')">
                                     <span x-show="editing !== 'tax_rate'" x-text="pricing.tax_label"
                                           class="editable text-zinc-700" title="Doble click para editar">{{ percent($product->tax_rate) }}</span>
                                     <span x-show="editing === 'tax_rate'" x-cloak class="relative inline-block">
-                                        <input type="number" step="0.01" min="0" max="100" list="tax-presets" x-ref="tax_rate" x-model="draft"
+                                        <input type="number" inputmode="decimal" step="0.01" min="0" max="100" list="tax-presets" x-ref="tax_rate" x-model="draft"
                                                @keydown.enter.prevent="save()" @keydown.escape.prevent="cancel()" @blur="save()"
                                                class="form-input inline-input" :class="{ 'inline-input-error': error, 'opacity-50': saving }"
                                                aria-label="IVA">
@@ -197,11 +197,11 @@
                                     <p x-show="editing === 'tax_rate' && error" x-text="error" x-cloak class="inline-error"></p>
                                 </td>
 
-                                <td class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                <td data-label="Precio" class="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                                     <span class="font-medium" x-text="pricing.final_price_label">{{ money($product->final_price) }}</span>
                                     <span class="block text-xs text-zinc-500"><span x-text="pricing.sale_price_label">{{ money($product->sale_price) }}</span> + IVA</span>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td data-label="Canales" class="px-4 py-3">
                                     <div class="flex gap-1.5">
                                         <span @class(['channel-pill', 'channel-pill-on' => $product->is_active]) title="Punto de venta">
                                             <x-icon name="calculator" class="size-3.5" /> POS
@@ -217,7 +217,7 @@
                                         </button>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="cell-full px-4 py-3">
                                     <div class="flex justify-end gap-1">
                                         {{-- Corazón: destacado en "Lo más buscado" de la tienda --}}
                                         <button type="button" x-data="featuredToggle(@js(route('erp.products.featured', $product)), @js($product->is_featured))"

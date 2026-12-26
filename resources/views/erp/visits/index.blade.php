@@ -27,13 +27,13 @@
         @endforeach
     </nav>
 
-    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+    <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <x-stat-card label="Visitas" :value="number_format($report->visits(), 0, ',', '.')" icon="eye" tone="indigo" />
         <x-stat-card label="Agregaron al carrito" :value="$report->carts().' · '.$percentage($report->rate($report->carts()))" icon="shopping-bag" tone="amber" />
         <x-stat-card label="Hicieron un pedido" :value="$report->orders().' · '.$percentage($report->rate($report->orders()))" icon="check" tone="emerald" />
     </div>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section class="card">
             <header class="card-header"><h2 class="font-medium">De dónde vienen</h2></header>
             <div class="space-y-4 p-5">
@@ -91,8 +91,8 @@
                 @endif
             </p>
         </header>
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 text-sm">
+        <div class="relative overflow-x-auto">
+            <table class="stack-table min-w-full divide-y divide-zinc-200 text-sm">
                 <thead class="bg-zinc-50 text-left text-xs font-medium tracking-wide text-zinc-500 uppercase">
                     <tr>
                         <th class="px-5 py-3">Mes</th>
@@ -105,12 +105,12 @@
                 <tbody class="divide-y divide-zinc-100">
                     @foreach ($months as $month)
                         <tr>
-                            <td class="px-5 py-3 font-medium whitespace-nowrap">{{ ucfirst($month['month']->locale('es')->translatedFormat('F Y')) }}</td>
-                            <td class="px-5 py-3 text-right tabular-nums">{{ number_format($month['visits'], 0, ',', '.') }}</td>
-                            <td class="px-5 py-3 text-right tabular-nums">{{ $month['orders'] }}</td>
-                            <td class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ money($month['sold']) }}</td>
+                            <td class="cell-title px-5 py-3 font-medium whitespace-nowrap">{{ ucfirst($month['month']->locale('es')->translatedFormat('F Y')) }}</td>
+                            <td data-label="Visitas" class="px-5 py-3 text-right tabular-nums">{{ number_format($month['visits'], 0, ',', '.') }}</td>
+                            <td data-label="Pedidos" class="px-5 py-3 text-right tabular-nums">{{ $month['orders'] }}</td>
+                            <td data-label="Vendido" class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ money($month['sold']) }}</td>
                             {{-- El mes en curso no se compara: todavía no terminó --}}
-                            <td @class(['px-5 py-3 text-right whitespace-nowrap tabular-nums', 'text-rose-600' => ! $loop->first && $month['growth'] < 0, 'text-emerald-700' => ! $loop->first && $month['growth'] > 0])>
+                            <td data-label="Crecimiento" @class(['px-5 py-3 text-right whitespace-nowrap tabular-nums', 'text-rose-600' => ! $loop->first && $month['growth'] < 0, 'text-emerald-700' => ! $loop->first && $month['growth'] > 0])>
                                 @if ($loop->first)
                                     <span class="text-zinc-500">En curso</span>
                                 @elseif ($month['growth'] === null)
