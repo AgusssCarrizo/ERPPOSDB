@@ -1073,6 +1073,19 @@ if (visitUrl) {
                 referrer: document.referrer.slice(0, 2000),
             }),
         }).catch(() => {});
+
+        // Consultas: cualquier link a WhatsApp de la tienda, menos los que mandan un pedido o una devolución.
+        document.addEventListener('click', (event) => {
+            const link = event.target.closest('a[href^="https://wa.me/"]:not([data-not-inquiry])');
+            if (!link) return;
+
+            fetch(document.body.dataset.whatsappVisitUrl, {
+                method: 'POST',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ product_id: link.dataset.inquiryProduct }),   // solo en la ficha
+            }).catch(() => {});
+        });
     }
 }
 

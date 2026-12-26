@@ -31,7 +31,7 @@ class VisitApiTest extends TestCase
         $product = Product::factory()->create(['name' => 'Taza', 'image_path' => null, 'stock' => 4]);
 
         StoreVisit::create(['date' => '2026-12-22', 'source' => VisitSource::Instagram, 'added_to_cart' => true, 'order_id' => $order->id]);
-        StoreVisit::create(['date' => '2026-12-23', 'source' => VisitSource::Instagram]);
+        StoreVisit::create(['date' => '2026-12-23', 'source' => VisitSource::Instagram, 'asked_on_whatsapp' => true]);
         StoreVisit::create(['date' => '2026-12-01', 'source' => VisitSource::Google]);   // fuera del período
         ProductView::create(['date' => '2026-12-22', 'product_id' => $product->id, 'views' => 3]);
 
@@ -39,11 +39,11 @@ class VisitApiTest extends TestCase
             ->getJson('/api/v1/visitas?from=2026-12-20&to=2026-12-23')
             ->assertOk()
             ->assertJsonPath('period', ['from' => '2026-12-20', 'to' => '2026-12-23'])
-            ->assertJsonPath('summary', ['visits' => 2, 'carts' => 1, 'carts_rate' => 50, 'orders' => 1, 'orders_rate' => 50])
-            ->assertJsonPath('by_source', [['label' => 'Instagram', 'visits' => 2, 'orders' => 1, 'share' => 100]])
+            ->assertJsonPath('summary', ['visits' => 2, 'carts' => 1, 'carts_rate' => 50, 'inquiries' => 1, 'inquiries_rate' => 50, 'orders' => 1, 'orders_rate' => 50])
+            ->assertJsonPath('by_source', [['label' => 'Instagram', 'visits' => 2, 'inquiries' => 1, 'orders' => 1, 'share' => 100]])
             ->assertJsonPath('by_day', [
-                ['date' => '2026-12-22', 'visits' => 1, 'carts' => 1, 'orders' => 1],
-                ['date' => '2026-12-23', 'visits' => 1, 'carts' => 0, 'orders' => 0],
+                ['date' => '2026-12-22', 'visits' => 1, 'carts' => 1, 'inquiries' => 0, 'orders' => 1],
+                ['date' => '2026-12-23', 'visits' => 1, 'carts' => 0, 'inquiries' => 1, 'orders' => 0],
             ])
             ->assertJsonPath('top_products.0.product', 'Taza')
             ->assertJsonPath('top_products.0.views', 3)

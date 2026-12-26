@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\VisitSource;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\ProductInquiry;
 use App\Models\ProductView;
 use App\Models\StoreVisit;
 use Illuminate\Http\Request;
@@ -57,6 +58,27 @@ class VisitTracker
     public function addedToCart(): void
     {
         $this->current()?->update(['added_to_cart' => true]);
+    }
+
+    /**
+     * Tocó un botón de WhatsApp para consultar. No es un pedido: el chat sigue fuera de la tienda.
+     */
+    public function askedOnWhatsapp(?int $productId): void
+    {
+        $visit = $this->current();
+
+        if (! $visit) {
+            return;
+        }
+
+        $visit->update(['asked_on_whatsapp' => true]);
+
+        // Solo el botón de la ficha dice el producto; los demás (pie, preguntas) son consultas generales.
+        $product = $productId ? Product::publishedInStore()->find($productId) : null;
+
+        if ($product) {
+            ProductInquiry::firstOrCreate(['store_visit_id' => $visit->id, 'product_id' => $product->id], ['date' => today()]);
+        }
     }
 
     public function ordered(Order $order): void

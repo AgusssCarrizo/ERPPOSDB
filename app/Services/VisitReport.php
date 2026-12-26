@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
+use App\Models\ProductInquiry;
 use App\Models\ProductView;
 use App\Models\StoreVisit;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,7 @@ class VisitReport
         $this->sources = StoreVisit::query()
             ->whereDate('date', '>=', $from)
             ->whereDate('date', '<=', $to)
-            ->selectRaw('source, count(*) as visits, sum(case when added_to_cart then 1 else 0 end) as carts, count(order_id) as orders')
+            ->selectRaw('source, count(*) as visits, sum(case when added_to_cart then 1 else 0 end) as carts, sum(case when asked_on_whatsapp then 1 else 0 end) as inquiries, count(order_id) as orders')
             ->groupBy('source')
             ->get();
     }
@@ -38,6 +39,14 @@ class VisitReport
     public function carts(): int
     {
         return (int) $this->sources->sum('carts');
+    }
+
+    /**
+     * Visitas que tocaron un botón de WhatsApp para consultar.
+     */
+    public function inquiries(): int
+    {
+        return (int) $this->sources->sum('inquiries');
     }
 
     /**
@@ -59,7 +68,7 @@ class VisitReport
     /**
      * De dónde vinieron, de mayor a menor.
      *
-     * @return Collection<int, array{label: string, visits: int, orders: int, share: float}>
+     * @return Collection<int, array{label: string, visits: int, inquiries: int, orders: int, share: float}>
      */
     public function bySource(): Collection
     {
@@ -68,6 +77,7 @@ class VisitReport
             ->map(fn (StoreVisit $row) => [
                 'label' => $row->source->label(),
                 'visits' => (int) $row->visits,
+                'inquiries' => (int) $row->inquiries,
                 'orders' => (int) $row->orders,
                 'share' => $this->rate((int) $row->visits),
             ])
@@ -77,14 +87,14 @@ class VisitReport
     /**
      * Día por día, del más viejo al más nuevo. Los días sin visitas no aparecen.
      *
-     * @return Collection<int, array{date: string, visits: int, carts: int, orders: int}>
+     * @return Collection<int, array{date: string, visits: int, carts: int, inquiries: int, orders: int}>
      */
     public function daily(): Collection
     {
         return StoreVisit::query()
             ->whereDate('date', '>=', $this->from)
             ->whereDate('date', '<=', $this->to)
-            ->selectRaw('date, count(*) as visits, sum(case when added_to_cart then 1 else 0 end) as carts, count(order_id) as orders')
+            ->selectRaw('date, count(*) as visits, sum(case when added_to_cart then 1 else 0 end) as carts, sum(case when asked_on_whatsapp then 1 else 0 end) as inquiries, count(order_id) as orders')
             ->groupBy('date')
             ->orderBy('date')
             ->get()
@@ -92,6 +102,7 @@ class VisitReport
                 'date' => $row->date->toDateString(),
                 'visits' => (int) $row->visits,
                 'carts' => (int) $row->carts,
+                'inquiries' => (int) $row->inquiries,
                 'orders' => (int) $row->orders,
             ]);
     }
@@ -110,6 +121,25 @@ class VisitReport
             ->selectRaw('product_id, sum(views) as views')
             ->groupBy('product_id')
             ->orderByDesc('views')
+            ->orderBy('product_id')
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
+     * Los productos por los que más consultaron por WhatsApp.
+     *
+     * @return Collection<int, ProductInquiry>
+     */
+    public function topInquiries(int $limit = 10): Collection
+    {
+        return ProductInquiry::query()
+            ->with('product')
+            ->whereDate('date', '>=', $this->from)
+            ->whereDate('date', '<=', $this->to)
+            ->selectRaw('product_id, count(*) as inquiries')
+            ->groupBy('product_id')
+            ->orderByDesc('inquiries')
             ->orderBy('product_id')
             ->limit($limit)
             ->get();

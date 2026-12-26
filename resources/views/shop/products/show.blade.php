@@ -158,7 +158,7 @@
                                 <a href="{{ route('shop.policies') }}" class="mt-1 inline-block text-xs underline underline-offset-4 hover:text-sand">Ver envíos y cambios</a>
                             @endif
                         </div>
-                        <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener"
+                        <a href="{{ $whatsappUrl }}" data-inquiry-product="{{ $product->id }}" target="_blank" rel="noopener"
                            class="inline-flex items-center gap-2 rounded-full bg-sand px-6 py-3 text-xs font-bold text-ink transition hover:bg-ink hover:text-white">
                             <x-icon name="chat" class="size-4" />
                             Consultar por WhatsApp

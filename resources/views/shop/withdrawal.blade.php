@@ -13,7 +13,7 @@
                     Guardalo o sacale una captura. Te vamos a contactar para coordinar la devolución.
                 </p>
                 @if ($whatsappUrl)
-                    <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="shop-btn-outline mt-8">
+                    <a href="{{ $whatsappUrl }}" data-not-inquiry target="_blank" rel="noopener" class="shop-btn-outline mt-8">
                         <x-icon name="chat" class="size-4" /> Avisar por WhatsApp
                     </a>
                 @endif
