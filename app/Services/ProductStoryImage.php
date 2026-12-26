@@ -68,14 +68,14 @@ class ProductStoryImage
     private const SHADOW_MARGIN = 100;
 
     /**
-     * Devuelve la imagen como PNG (binario).
+     * Devuelve la imagen como PNG (binario), con la foto de esa ruta del disco público (null = "Sin imagen").
      */
-    public function render(Product $product): string
+    public function render(Product $product, ?string $photoPath): string
     {
         $image = imagecreatefromjpeg(resource_path($this->backgroundFor($product)));
         imagealphablending($image, true);
 
-        $photo = $this->loadPhoto($product);
+        $photo = $this->loadPhoto($photoPath);
         [$photoWidth, $photoHeight] = $this->photoSize($photo);
         $photoAreaHeight = max($photoHeight, self::PHOTO_MIN_HEIGHT);
 
@@ -229,13 +229,13 @@ class ProductStoryImage
             $this->color($image, self::TEXT_COLOR), $font, $price);
     }
 
-    private function loadPhoto(Product $product): ?GdImage
+    private function loadPhoto(?string $path): ?GdImage
     {
-        if (! $product->image_path || ! Storage::disk('public')->exists($product->image_path)) {
+        if (! $path || ! Storage::disk('public')->exists($path)) {
             return null;
         }
 
-        $photo = @imagecreatefromstring(Storage::disk('public')->get($product->image_path));
+        $photo = @imagecreatefromstring(Storage::disk('public')->get($path));
 
         return $photo ?: null;
     }

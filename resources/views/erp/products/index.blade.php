@@ -228,7 +228,9 @@
                                         <a href="{{ route('erp.products.show', $product) }}" class="icon-btn" title="Ver">
                                             <x-icon name="eye" class="size-4" />
                                         </a>
-                                        <a href="{{ route('erp.products.story', ['product' => $product, 'descargar' => 1]) }}" class="icon-btn" title="Descargar historia de Instagram">
+                                        {{-- Con más fotos además de la portada, primero se elige cuál va --}}
+                                        <a href="{{ $product->photos_count ? route('erp.products.show', $product).'#historia' : route('erp.products.story', ['product' => $product, 'descargar' => 1]) }}"
+                                           class="icon-btn" title="{{ $product->photos_count ? 'Elegir foto y descargar historia de Instagram' : 'Descargar historia de Instagram' }}">
                                             <x-icon name="download" class="size-4" />
                                         </a>
                                         <a href="{{ route('erp.products.edit', $product) }}" class="icon-btn" title="Editar">

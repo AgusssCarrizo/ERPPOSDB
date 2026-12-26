@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
@@ -317,6 +318,33 @@ class Product extends Model
         }
 
         return $gallery->values()->all();
+    }
+
+    /**
+     * Fotos para elegir en la historia de Instagram: primero la portada, después las de cada color y las generales.
+     * La clave ('portada' o el id de la foto) es la que viaja en la dirección (?foto=).
+     *
+     * @return Collection<array-key, array{path: string, url: string, label: string}>
+     */
+    public function storyPhotos(): Collection
+    {
+        $photos = collect();
+
+        if ($this->image_path) {
+            $photos->put('portada', ['path' => $this->image_path, 'url' => $this->image_url, 'label' => 'Portada']);
+        }
+
+        foreach ($this->colors as $color) {
+            foreach ($color->photos as $photo) {
+                $photos->put($photo->id, ['path' => $photo->path, 'url' => $photo->url, 'label' => $color->name]);
+            }
+        }
+
+        foreach ($this->photos->whereNull('product_color_id') as $photo) {
+            $photos->put($photo->id, ['path' => $photo->path, 'url' => $photo->url, 'label' => 'General']);
+        }
+
+        return $photos;
     }
 
     protected function imageUrl(): Attribute
