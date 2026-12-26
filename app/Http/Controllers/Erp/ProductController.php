@@ -89,7 +89,7 @@ class ProductController extends Controller
      */
     public function show(Product $product): View
     {
-        $product->load(['category', 'brand']);
+        $product->load(['category', 'brand', 'colors.photos']);
 
         return view('erp.products.show', [
             'product' => $product,

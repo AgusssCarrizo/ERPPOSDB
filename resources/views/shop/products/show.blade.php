@@ -16,11 +16,17 @@
             <span class="truncate tracking-normal text-ink normal-case">{{ $product->shop_name }}</span>
         </nav>
 
-        <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-20">
+        @php
+            $gallery = $product->gallery();
+            $colors = $product->colors;
+        @endphp
+        <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-20"
+             x-data="productGallery(@js($gallery), @js($colors->map->only(['id', 'name'])->values()))">
             {{-- Foto: vertical como en el diseño, y fija mientras se lee la ficha --}}
-            <div class="relative aspect-[4/5] self-start overflow-hidden rounded-[2rem] bg-white shadow-lg shadow-ink/5 sm:rounded-[3rem] lg:sticky lg:top-28">
-                @if ($product->image_url)
-                    <img src="{{ $product->image_url }}" alt="{{ $product->shop_name }}" class="size-full object-cover">
+            <div class="min-w-0 self-start lg:sticky lg:top-28">
+            <div class="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-white shadow-lg shadow-ink/5 sm:rounded-[3rem]">
+                @if ($gallery)
+                    <img src="{{ $gallery[0]['url'] }}" alt="{{ $gallery[0]['alt'] }}" :src="photo.url" :alt="photo.alt" class="size-full object-cover">
                 @else
                     <span class="grid size-full place-items-center bg-sand-light">
                         <img src="{{ asset('images/logo-selah.png') }}" alt="" class="w-56 opacity-20">
@@ -36,6 +42,20 @@
                         :title="active ? 'Quitar de favoritos' : 'Agregar a favoritos'">
                     <x-icon name="heart" class="size-5" ::class="active ? 'fill-rose-500 text-rose-500' : 'text-ink'" />
                 </button>
+            </div>
+
+            {{-- Miniaturas: las del color elegido y las generales --}}
+            @if (count($gallery) > 1)
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <template x-for="(item, index) in photos" :key="item.url">
+                        <button type="button" @click="current = index" :aria-label="`Ver foto ${index + 1}`" :aria-current="index === current"
+                                class="aspect-[4/5] w-16 cursor-pointer overflow-hidden rounded-xl bg-white transition sm:w-20"
+                                :class="index === current ? 'ring-2 ring-ink' : 'opacity-70 ring-1 ring-ink/10 hover:opacity-100'">
+                            <img :src="item.url" alt="" class="size-full object-cover">
+                        </button>
+                    </template>
+                </div>
+            @endif
             </div>
 
             {{-- Datos --}}
@@ -77,6 +97,23 @@
                     </p>
                 @endif
 
+                {{-- Colores: el botón cambia las fotos y es el color que se agrega al carrito --}}
+                @if ($colors->isNotEmpty())
+                    <div class="mt-8">
+                        <p class="text-xs font-semibold tracking-[0.12em] text-ink/50 uppercase">Color: <b class="text-ink" x-text="colorName">{{ $colors->first()->name }}</b></p>
+                        <div class="mt-3 flex flex-wrap gap-3">
+                            @foreach ($colors as $color)
+                                <button type="button" @click="pick({{ $color->id }})" :aria-pressed="color === {{ $color->id }}"
+                                        class="flex cursor-pointer items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2 text-sm font-medium transition"
+                                        :class="color === {{ $color->id }} ? 'ring-2 ring-ink' : 'ring-1 ring-ink/15 hover:ring-ink/40'">
+                                    <span class="size-7 rounded-full ring-1 ring-ink/15 ring-inset" style="background-color: {{ $color->hex }}"></span>
+                                    {{ $color->name }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 @if ($product->description)
                     <p class="mt-8 leading-relaxed whitespace-pre-line text-ink/70">{{ $product->description }}</p>
                 @endif
@@ -86,6 +123,9 @@
                     <form method="POST" action="{{ route('shop.cart.store') }}" x-data="addToCart" @submit.prevent="submit" class="mt-10 space-y-4">
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
+                        @if ($colors->isNotEmpty())
+                            <input type="hidden" name="color_id" value="{{ $colors->first()->id }}" :value="color">
+                        @endif
                         <div class="flex gap-3">
                             <div x-data="{ quantity: 1 }" class="flex shrink-0 items-center rounded-full bg-white ring-1 ring-ink/10">
                                 <button type="button" @click="quantity = Math.max(1, quantity - 1)" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Menos">

@@ -31,11 +31,15 @@
                 {{-- Productos --}}
                 <ul class="divide-y divide-ink/10 rounded-[2rem] bg-white px-5 sm:px-8">
                     @foreach ($lines as $line)
-                        @php $product = $line['product']; @endphp
+                        @php
+                            $product = $line['product'];
+                            $color = $line['color'];
+                            $imageUrl = $color ? (collect($product->gallery())->firstWhere('color', $color->id)['url'] ?? $product->image_url) : $product->image_url;
+                        @endphp
                         <li class="flex gap-4 py-6 sm:gap-6">
                             <a href="{{ route('shop.products.show', $product) }}" class="size-20 shrink-0 overflow-hidden rounded-2xl bg-sand-light sm:size-24">
-                                @if ($product->image_url)
-                                    <img src="{{ $product->image_url }}" alt="" class="size-full object-cover">
+                                @if ($imageUrl)
+                                    <img src="{{ $imageUrl }}" alt="" class="size-full object-cover">
                                 @else
                                     <span class="grid size-full place-items-center">
                                         <img src="{{ asset('images/logo-selah.png') }}" alt="" class="w-16 opacity-20">
@@ -46,6 +50,11 @@
                             <div class="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center">
                                 <div class="min-w-0 flex-1">
                                     <a href="{{ route('shop.products.show', $product) }}" class="line-clamp-2 text-sm font-medium hover:text-sand">{{ $product->shop_name }}</a>
+                                    @if ($color)
+                                        <p class="mt-1 flex items-center gap-1.5 text-xs text-ink/70">
+                                            <span class="size-3 rounded-full ring-1 ring-ink/20" style="background-color: {{ $color->hex }}"></span> {{ $color->name }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-ink/50">{{ shop_price($product->final_price) }} c/u</p>
                                 </div>
 
@@ -54,8 +63,9 @@
                                     <form method="POST" action="{{ route('shop.cart.update', $product) }}">
                                         @csrf
                                         @method('PATCH')
-                                        <label class="sr-only" for="quantity-{{ $product->id }}">Cantidad</label>
-                                        <input id="quantity-{{ $product->id }}" type="number" name="quantity" min="0" max="{{ $product->stock }}" value="{{ $line['quantity'] }}"
+                                        <input type="hidden" name="color_id" value="{{ $color?->id }}">
+                                        <label class="sr-only" for="quantity-{{ $product->id }}-{{ $color?->id }}">Cantidad</label>
+                                        <input id="quantity-{{ $product->id }}-{{ $color?->id }}" type="number" name="quantity" min="0" max="{{ $product->stock }}" value="{{ $line['quantity'] }}"
                                                onchange="this.form.submit()"
                                                class="w-20 rounded-full border border-ink/15 bg-white px-3 py-2 text-center text-sm tabular-nums focus:border-sand focus:outline-none">
                                     </form>
@@ -63,6 +73,7 @@
                                     <form method="POST" action="{{ route('shop.cart.destroy', $product) }}">
                                         @csrf
                                         @method('DELETE')
+                                        <input type="hidden" name="color_id" value="{{ $color?->id }}">
                                         <button type="submit" class="grid size-9 cursor-pointer place-items-center rounded-full text-ink/40 transition hover:bg-sand-light hover:text-ink" title="Quitar">
                                             <x-icon name="trash" class="size-4" />
                                         </button>

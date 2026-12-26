@@ -944,6 +944,35 @@ Alpine.store('cart', {
 });
 
 /**
+ * Ficha de la tienda: fotos y color elegido. Al tocar un color se ven sus fotos y después las generales.
+ * Se usa en resources/views/shop/products/show.blade.php; las fotos vienen de Product::gallery().
+ */
+Alpine.data('productGallery', (gallery, colors) => ({
+    color: colors[0]?.id ?? null,
+    current: 0,
+
+    get photos() {
+        const own = gallery.filter((photo) => photo.color === this.color || photo.color === null);
+
+        return own.length ? own : gallery; // color todavía sin fotos
+    },
+
+    get photo() {
+        return this.photos[this.current] ?? {};
+    },
+
+    get colorName() {
+        return colors.find((color) => color.id === this.color)?.name;
+    },
+
+    // Mantiene el tipo de foto: si estaba mirando la cama, ve la cama del otro color.
+    pick(id) {
+        this.color = id;
+        if (this.current >= this.photos.length) this.current = 0;
+    },
+}));
+
+/**
  * Botón "Agregar al carrito" (tarjetas y ficha). Manda el formulario con fetch para no
  * recargar la página; si falla JavaScript, el formulario funciona igual de forma común.
  */

@@ -15,10 +15,12 @@ use App\Http\Controllers\Erp\OrderController;
 use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\PartnerController;
+use App\Http\Controllers\Erp\ProductColorController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductExportController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
 use App\Http\Controllers\Erp\ProductImportController;
+use App\Http\Controllers\Erp\ProductPhotoController;
 use App\Http\Controllers\Erp\ProductPricingController;
 use App\Http\Controllers\Erp\ProductQuickUpdateController;
 use App\Http\Controllers\Erp\ProductStoryController;
@@ -131,6 +133,13 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     Route::patch('productos/{product}/precio', ProductPricingController::class)->name('products.pricing');
     Route::patch('productos/{product}/rapido', ProductQuickUpdateController::class)->name('products.quick-update');
     Route::patch('productos/{product}/destacado', ProductFeaturedController::class)->name('products.featured');
+    // scopeBindings: el color o la foto tienen que ser de ese producto.
+    Route::scopeBindings()->group(function () {
+        Route::post('productos/{product}/colores', [ProductColorController::class, 'store'])->name('products.colors.store');
+        Route::delete('productos/{product}/colores/{color}', [ProductColorController::class, 'destroy'])->name('products.colors.destroy');
+        Route::post('productos/{product}/fotos', [ProductPhotoController::class, 'store'])->name('products.photos.store');
+        Route::delete('productos/{product}/fotos/{photo}', [ProductPhotoController::class, 'destroy'])->name('products.photos.destroy');
+    });
     Route::get('productos/{product}/historia', ProductStoryController::class)->name('products.story');
 
     Route::get('inventario', [InventoryController::class, 'index'])->name('inventory.index');
