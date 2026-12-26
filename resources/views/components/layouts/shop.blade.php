@@ -19,7 +19,7 @@
     @fonts(['playfair-display', 'plus-jakarta-sans'])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}" data-visit-url="{{ route('shop.visits.store', absolute: false) }}">
+<body class="flex min-h-screen flex-col bg-cream font-shop text-ink antialiased" data-cart-count="{{ $cartCount }}" data-visit-url="{{ route('shop.visits.store', absolute: false) }}" data-whatsapp-visit-url="{{ route('shop.visits.whatsapp', absolute: false) }}">
 
     {{-- Barra de anuncios --}}
     @if ($store->announcement)

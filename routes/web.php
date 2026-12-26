@@ -81,6 +81,11 @@ Route::domain(config('app.shop_domain'))->name('shop.')->group(function () {
         // Con nombre propio ("visita"): si no, Laravel suma estas visitas al límite de pedidos y no deja comprar.
         ->middleware('throttle:120,1,visita')
         ->name('visits.store');
+    // Tocó un botón de WhatsApp para consultar. También sin sesión, por lo mismo.
+    Route::post('visita/whatsapp', Shop\WhatsappInquiryController::class)
+        ->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])
+        ->middleware('throttle:30,1,visita-whatsapp')
+        ->name('visits.whatsapp');
 });
 
 // La tienda antes vivía en /tienda: los links viejos (compartidos, pedidos por WhatsApp) llevan a la dirección nueva.

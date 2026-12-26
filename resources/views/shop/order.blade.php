@@ -16,7 +16,7 @@
             </p>
 
             @if ($whatsappUrl)
-                <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="shop-btn mt-8 w-full sm:w-auto">
+                <a href="{{ $whatsappUrl }}" data-not-inquiry target="_blank" rel="noopener" class="shop-btn mt-8 w-full sm:w-auto">
                     <x-icon name="chat" class="size-4" />
                     Enviar pedido por WhatsApp
                 </a>

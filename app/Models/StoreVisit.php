@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Una visita a la tienda online. La registra App\Services\VisitTracker.
  */
-#[Fillable(['date', 'source', 'pages', 'added_to_cart', 'order_id'])]
+#[Fillable(['date', 'source', 'pages', 'added_to_cart', 'asked_on_whatsapp', 'order_id'])]
 class StoreVisit extends Model
 {
     protected function casts(): array
@@ -20,6 +20,7 @@ class StoreVisit extends Model
             'source' => VisitSource::class,
             'pages' => 'integer',
             'added_to_cart' => 'boolean',
+            'asked_on_whatsapp' => 'boolean',
         ];
     }
 
