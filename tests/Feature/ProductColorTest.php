@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\ProductPhotoLoader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -120,5 +122,35 @@ class ProductColorTest extends TestCase
         $this->assertCount(7, $product->photos);
         $this->assertStringContainsString('2 fundas', $product->description);
         $product->photos->pluck('path')->push($product->image_path)->each(fn (string $path) => Storage::disk('public')->assertExists($path));
+    }
+
+    public function test_cacharel_sheets_are_created_once_with_photos_and_initial_stock(): void
+    {
+        Category::factory()->create(['name' => 'Ropa de cama', 'slug' => 'ropa-de-cama', 'is_active' => true]);
+        Product::factory()->create(['sku' => 'DB-00001']);
+        $migration = require database_path('migrations/2026_12_26_130000_load_cacharel_hotel_photos.php');
+
+        $migration->up();
+        $migration->up();
+
+        $product = Product::where('name', 'like', 'Sábanas Cacharel%')->sole();
+        $this->assertSame('DB-00002', $product->sku);
+        $this->assertEquals(92000.0, $product->final_price);
+        $this->assertSame(1, $product->stockMovements()->sole()->stock_after);
+        $this->assertSame('products/sabanas-cacharel-hotel-paquete.jpg', $product->image_path);
+        $this->get(route('shop.products.show', $product))->assertOk()->assertSee('100% algodón')->assertSee('sabanas-cacharel-hotel-cama.jpg');
+        $this->assertCount(3, $product->gallery());
+    }
+
+    public function test_photo_loader_keeps_what_was_loaded_by_hand(): void
+    {
+        $product = Product::factory()->create(['description' => 'Escrita a mano', 'image_path' => 'products/mia.jpg']);
+
+        app(ProductPhotoLoader::class)->load($product->sku, 'sabanas-cacharel-hotel', ['paquete', 'cama'], 'Otra');
+
+        $product->refresh();
+        $this->assertSame('Escrita a mano', $product->description);
+        $this->assertSame('products/mia.jpg', $product->image_path);
+        $this->assertCount(3, $product->gallery());
     }
 }
