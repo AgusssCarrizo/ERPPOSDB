@@ -262,4 +262,49 @@ class ShopTest extends TestCase
             ->assertSee(route('shop.sections.show', StoreSection::Linens))
             ->assertDontSee(route('shop.sections.show', StoreSection::Bazaar));
     }
+
+    public function test_new_arrivals_show_recently_published_products_newest_first(): void
+    {
+        $this->travelTo('2027-03-01 12:00');
+        $old = $this->storeProduct(['name' => 'Taza de siempre', 'published_at' => now()->subDays(Product::NEW_ARRIVAL_DAYS + 1)]);
+        $first = $this->storeProduct(['name' => 'Borla nueva', 'published_at' => now()->subDays(3)]);
+        $last = $this->storeProduct(['name' => 'Burlete nuevo', 'published_at' => now()->subDay()]);
+        $this->storeProduct(['name' => 'Gancho agotado', 'stock' => 0]);
+        $this->storeProduct(['name' => 'Gancho sin publicar', 'is_published' => false]);
+
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertViewHas('newArrivals', fn ($products) => $products->pluck('id')->all() === [$last->id, $first->id]);
+
+        $this->get(route('shop.new-arrivals'))
+            ->assertOk()
+            ->assertViewHas('products', fn ($products) => $products->pluck('id')->all() === [$last->id, $first->id])
+            ->assertDontSee($old->name);
+    }
+
+    public function test_products_loaded_when_the_shop_opened_are_not_new_arrivals(): void
+    {
+        $this->travelTo('2026-12-29 12:00');
+        $this->storeProduct(['published_at' => '2026-12-23 10:00']);
+
+        // Sin novedades no hay sección ni link en el menú.
+        $this->get(route('shop.home'))
+            ->assertOk()
+            ->assertViewHas('newArrivals', fn ($products) => $products->isEmpty())
+            ->assertDontSee(route('shop.new-arrivals'));
+    }
+
+    public function test_publication_date_is_set_only_the_first_time(): void
+    {
+        $this->travelTo('2027-03-01 12:00');
+        $product = $this->storeProduct(['is_published' => false]);
+        $this->assertNull($product->published_at);
+
+        $product->update(['is_published' => true]);
+        $this->travel(2)->months();
+        $product->update(['is_published' => false]);
+        $product->update(['is_published' => true]);
+
+        $this->assertSame('2027-03-01', $product->fresh()->published_at->toDateString());
+    }
 }

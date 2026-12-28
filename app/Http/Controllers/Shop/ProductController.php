@@ -53,10 +53,11 @@ class ProductController extends Controller
      * Arma el listado filtrado y ordenado. Lo usan el catálogo y las páginas de categoría
      * (ahí la categoría viene de la URL y no se puede quitar).
      * Con $section, los productos y las categorías del costado son solo los de esa sección.
+     * Con $newArrivals, solo las novedades, y "Más nuevos" ordena por la fecha en que se publicaron.
      *
-     * @return array{products: LengthAwarePaginator, category: ?Category, section: ?StoreSection, filters: array{q: string, desde: ?float, hasta: ?float, ofertas: bool}, filterCategories: Collection<int, Category>}
+     * @return array{products: LengthAwarePaginator, category: ?Category, section: ?StoreSection, newArrivals: bool, filters: array{q: string, desde: ?float, hasta: ?float, ofertas: bool}, filterCategories: Collection<int, Category>}
      */
-    public static function listing(Request $request, ?Category $category, ?StoreSection $section = null): array
+    public static function listing(Request $request, ?Category $category, ?StoreSection $section = null, bool $newArrivals = false): array
     {
         $filters = [
             'q' => trim((string) $request->query('q')),
@@ -70,7 +71,8 @@ class ProductController extends Controller
             ->when($filters['q'] !== '', fn (Builder $query) => $query->whereLike('name', "%{$filters['q']}%"))
             ->finalPriceBetween($filters['desde'], $filters['hasta'])
             ->when($filters['ofertas'], fn (Builder $query) => $query->onSale())
-            ->when($section, fn (Builder $query) => $query->whereRelation('category', 'section', $section));
+            ->when($section, fn (Builder $query) => $query->whereRelation('category', 'section', $section))
+            ->when($newArrivals, fn (Builder $query) => $query->newArrivals());
 
         $counts = $matching->clone()
             ->groupBy('category_id')
@@ -78,11 +80,13 @@ class ProductController extends Controller
             ->pluck('total', 'category_id');
 
         $products = $matching->clone()->when($category, fn (Builder $query) => $query->where('category_id', $category->id));
+        $newestBy = $newArrivals ? 'published_at' : 'created_at';
 
         return [
-            'products' => self::sorted($products, $request->query('orden'))->paginate(24)->withQueryString(),
+            'products' => self::sorted($products, $request->query('orden'), $newestBy)->paginate(24)->withQueryString(),
             'category' => $category,
             'section' => $section,
+            'newArrivals' => $newArrivals,
             'filters' => $filters,
             // Se ocultan las categorías sin resultados (salvo la elegida, para poder ver que está marcada).
             'filterCategories' => Category::inStore()->ordered()
@@ -129,13 +133,13 @@ class ProductController extends Controller
     /**
      * Aplica el orden elegido en el listado (lo usan también las páginas de categoría).
      */
-    public static function sorted(Builder $query, ?string $sort): Builder
+    public static function sorted(Builder $query, ?string $sort, string $newestBy = 'created_at'): Builder
     {
         return match ($sort) {
             'price_asc' => $query->orderByRaw(Product::FINAL_PRICE_SQL.' asc'),
             'price_desc' => $query->orderByRaw(Product::FINAL_PRICE_SQL.' desc'),
             'name' => $query->orderBy('name'),
-            default => $query->latest(),
+            default => $query->latest($newestBy)->latest('id'),
         };
     }
 }

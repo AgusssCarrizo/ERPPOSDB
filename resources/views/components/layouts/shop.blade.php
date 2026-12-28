@@ -46,6 +46,7 @@
             ['label' => 'Inicio', 'url' => route('shop.home'), 'active' => request()->routeIs('shop.home')],
             ...array_map(fn ($section) => ['label' => $section->label(), 'url' => route('shop.sections.show', $section), 'active' => $activeSection === $section], $sections),
             ...($sections === [] ? [['label' => 'Productos', 'url' => route('shop.products.index'), 'active' => request()->routeIs('shop.products.*')]] : []),
+            ...($hasNewArrivals ? [['label' => 'Novedades', 'url' => route('shop.new-arrivals'), 'active' => request()->routeIs('shop.new-arrivals')]] : []),
             ['label' => 'Sobre nosotros', 'url' => route('shop.about'), 'active' => request()->routeIs('shop.about')],
         ];
     @endphp
@@ -57,7 +58,7 @@
                     <x-icon name="menu" x-show="! menuOpen" />
                     <x-icon name="x" x-show="menuOpen" style="display: none" />
                 </button>
-                <nav class="hidden items-center gap-7 lg:flex" aria-label="Principal">
+                <nav class="hidden items-center gap-4 lg:flex xl:gap-7" aria-label="Principal">
                     @foreach ($menu as $item)
                         <a href="{{ $item['url'] }}" @if ($item['active']) aria-current="page" @endif
                            @class(['border-b-2 py-1 text-[11px] font-bold tracking-[0.08em] uppercase transition', 'border-sand text-sand' => $item['active'], 'border-transparent hover:text-sand' => ! $item['active']])>{{ $item['label'] }}</a>
@@ -167,6 +168,9 @@
                 <h3 class="text-[11px] font-semibold tracking-[0.3em] text-sand uppercase">Tienda</h3>
                 <ul class="mt-5 space-y-3 text-sm">
                     <li><a href="{{ route('shop.products.index') }}" class="font-medium text-white transition hover:text-sand">Todos los productos</a></li>
+                    @if ($hasNewArrivals)
+                        <li><a href="{{ route('shop.new-arrivals') }}" class="font-medium text-white transition hover:text-sand">Novedades</a></li>
+                    @endif
                     <li><a href="{{ route('shop.products.index', ['ofertas' => 1]) }}" class="font-medium text-white transition hover:text-sand">Ofertas</a></li>
                     @foreach ($otherCategories as $category)
                         <li><a href="{{ route('shop.categories.show', $category) }}" class="transition hover:text-white">{{ $category->name }}</a></li>
