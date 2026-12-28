@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * Un movimiento de stock. No se edita ni se borra: si algo estuvo mal, se corrige con otro movimiento.
  */
 #[Fillable([
-    'product_id', 'type', 'reason', 'quantity', 'stock_after', 'unit_cost', 'note',
+    'product_id', 'color_name', 'type', 'reason', 'quantity', 'stock_after', 'unit_cost', 'note',
     'reference_type', 'reference_id', 'user_id',
 ])]
 class StockMovement extends Model

@@ -54,6 +54,11 @@
                             <span class="mt-auto pt-2 text-base font-semibold tabular-nums" x-text="money(product.price)"></span>
                             <span class="text-xs" :class="product.stock <= 0 ? 'text-rose-600' : 'text-zinc-500'"
                                   x-text="product.stock <= 0 ? 'Sin stock' : `Stock: ${product.stock}`"></span>
+                            <span x-show="product.colors.length" class="mt-1.5 flex flex-wrap gap-1">
+                                <template x-for="color in product.colors" :key="color.id">
+                                    <span class="size-3 rounded-full ring-1 ring-zinc-300" :style="`background-color: ${color.hex}`" :title="color.name"></span>
+                                </template>
+                            </span>
                         </div>
                         <span x-show="inCart(product)" x-text="inCart(product)" x-cloak
                               class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-indigo-600 text-sm font-semibold text-white shadow"></span>
@@ -135,21 +140,25 @@
 
                 {{-- Líneas --}}
                 <div class="divide-y divide-zinc-100 lg:max-h-[40vh] lg:overflow-y-auto">
-                    <template x-for="(line, index) in cart" :key="line.product_id">
+                    <template x-for="(line, index) in cart" :key="line.key">
                         <div class="px-4 py-3">
                             <div class="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:items-start">
                                 {{-- En el celular el nombre va en su propio renglón, entero --}}
                                 <div class="w-full min-w-0 sm:w-auto sm:flex-1">
-                                    <p class="text-sm sm:truncate font-medium" x-text="line.name"></p>
-                                    <p class="text-xs text-zinc-500 tabular-nums" x-text="money(line.price)"></p>
+                                    <p class="text-sm sm:truncate font-medium" x-text="line.product.name"></p>
+                                    <p x-show="line.color" class="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
+                                        <span class="size-3 shrink-0 rounded-full ring-1 ring-zinc-300" :style="`background-color: ${line.color?.hex}`"></span>
+                                        <span x-text="line.color?.name"></span>
+                                    </p>
+                                    <p class="text-xs text-zinc-500 tabular-nums" x-text="money(line.product.price)"></p>
                                 </div>
                                 <div class="flex items-center rounded-md ring-1 ring-zinc-300">
                                     <button type="button" @click="decrement(line)" class="grid size-10 place-items-center text-zinc-500 hover:text-zinc-900 lg:size-8" title="Uno menos"><x-icon name="minus" class="size-4" /></button>
-                                    <input type="number" inputmode="numeric" min="1" :max="line.stock" x-model.number="line.quantity" @change="fixQuantity(line)"
+                                    <input type="number" inputmode="numeric" min="1" :max="available(line.product, line.color)" x-model.number="line.quantity" @change="fixQuantity(line)"
                                            class="w-12 border-0 bg-transparent p-0 text-center text-sm tabular-nums focus:ring-0 focus:outline-none" aria-label="Cantidad">
                                     <button type="button" @click="increment(line)" class="grid size-10 place-items-center text-zinc-500 hover:text-zinc-900 lg:size-8" title="Uno más"><x-icon name="plus" class="size-4" /></button>
                                 </div>
-                                <p class="ml-auto w-24 text-right text-sm sm:pt-1 font-medium tabular-nums" x-text="money(line.price * line.quantity)"></p>
+                                <p class="ml-auto w-24 text-right text-sm sm:pt-1 font-medium tabular-nums" x-text="money(line.product.price * line.quantity)"></p>
                                 <button type="button" @click="remove(index)" class="icon-btn size-7 hover:bg-rose-50 hover:text-rose-600" title="Quitar"><x-icon name="x" class="size-4" /></button>
                             </div>
                             <p x-show="lineError(index)" x-text="lineError(index)" x-cloak class="mt-1 text-xs text-rose-600"></p>
@@ -289,6 +298,42 @@
                 </div>
             </section>
         </aside>
+
+        {{-- Elegir el color: en el celular sube desde abajo --}}
+        <div x-show="colorPicker" x-cloak x-transition.opacity class="fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/50 sm:items-center sm:p-4" @keydown.escape.window="colorPicker && closeColorPicker()">
+            <template x-if="colorPicker">
+                <div class="flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl" @click.outside="closeColorPicker" role="dialog" aria-label="Elegir color">
+                    <header class="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4">
+                        <div class="min-w-0">
+                            <h2 class="font-semibold">¿Cuál se lleva?</h2>
+                            <p class="text-sm text-zinc-500" x-text="colorPicker.product.name"></p>
+                        </div>
+                        <button type="button" @click="closeColorPicker" class="icon-btn" title="Cerrar"><x-icon name="x" class="size-5" /></button>
+                    </header>
+
+                    <div class="grid grid-cols-1 gap-2 overflow-y-auto p-4 sm:grid-cols-2">
+                        <template x-for="color in colorPicker.product.colors" :key="color.id">
+                            <button type="button" @click="pickColor(color)" :disabled="inCart(colorPicker.product, color) >= available(colorPicker.product, color)"
+                                    class="flex items-center gap-3 rounded-xl border border-zinc-200 p-2 text-left transition hover:border-indigo-400 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-zinc-200 disabled:hover:bg-white">
+                                <span class="size-14 shrink-0 overflow-hidden rounded-lg ring-1 ring-zinc-200" :style="`background-color: ${color.hex}`">
+                                    <template x-if="color.image"><img :src="color.image" alt="" class="size-full object-cover"></template>
+                                </span>
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-medium" x-text="color.name"></span>
+                                    <span class="block text-xs tabular-nums" :class="available(colorPicker.product, color) > 0 ? 'text-zinc-500' : 'text-rose-600'"
+                                          x-text="available(colorPicker.product, color) > 0 ? (unassigned(colorPicker.product) > 0 ? 'Sin contar por color' : `Stock: ${color.stock}`) : 'Agotado'"></span>
+                                    <span x-show="inCart(colorPicker.product, color)" class="block text-xs font-medium text-indigo-600" x-text="`${inCart(colorPicker.product, color)} en esta venta`"></span>
+                                </span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <p x-show="unassigned(colorPicker.product) > 0" class="border-t border-amber-100 bg-amber-50 px-5 py-3 text-xs text-amber-800 sm:rounded-b-2xl">
+                        Todavía no se cargó cuántas hay de cada uno. <a :href="colorPicker.product.url" class="font-medium underline">Cargarlo en la ficha</a>
+                    </p>
+                </div>
+            </template>
+        </div>
 
         {{-- Venta registrada --}}
         <div x-show="lastSale" x-cloak x-transition.opacity class="fixed inset-0 z-50 grid place-items-center bg-zinc-900/50 p-4" @keydown.escape.window="lastSale && newSale()">

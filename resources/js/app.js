@@ -140,16 +140,23 @@ Alpine.data('catalogBuilder', (categories, selected, perPage) => ({
  * Ajuste de stock: muestra cómo queda el stock antes de guardar y filtra los motivos según el modo.
  * Se usa en resources/views/erp/inventory/adjust.blade.php
  */
-Alpine.data('stockAdjust', ({ products, reasons, productId, mode, quantity, reason }) => ({
-    products, // { id: { stock } }
+Alpine.data('stockAdjust', ({ products, reasons, productId, colorId, mode, quantity, reason }) => ({
+    products, // { id: { stock, unassigned, url, colors: [{ id, name, stock }] } }
     reasons, // [{ value, label, direction: 'in' | 'out' | 'both' }]
     productId,
+    colorId, // si el producto tiene colores, se ajusta uno
     mode, // 'add' | 'remove' | 'count'
     quantity,
     reason,
 
+    get product() {
+        return this.products[this.productId] ?? null;
+    },
+
     get current() {
-        return this.products[this.productId]?.stock ?? 0;
+        const color = this.product?.colors.find((item) => item.id === Number(this.colorId));
+
+        return color?.stock ?? this.product?.stock ?? 0;
     },
 
     get difference() {
@@ -170,6 +177,8 @@ Alpine.data('stockAdjust', ({ products, reasons, productId, mode, quantity, reas
     },
 
     init() {
+        this.$watch('productId', () => (this.colorId = ''));
+
         // Si el motivo elegido no corresponde al modo nuevo, se limpia.
         this.$watch('mode', () => {
             if (!this.availableReasons.some((option) => option.value === this.reason)) this.reason = '';
@@ -184,15 +193,15 @@ Alpine.data('stockAdjust', ({ products, reasons, productId, mode, quantity, reas
 let purchaseItemKey = 0;
 
 Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, paymentMethod, errors }) => ({
-    products, // { id: { cost, stock } }
-    items: items.map((item) => ({ ...item, key: purchaseItemKey++ })),
+    products, // { id: { cost, stock, colors: [{ id, name }] } }
+    items: items.map((item) => ({ color_id: '', ...item, key: purchaseItemKey++ })),
     taxAmount,
     paidNow,
     paymentMethod,
     errors, // errores de validación de Laravel, ej. { 'items.0.product_id': ['…'] }
 
     addItem() {
-        this.items.push({ product_id: '', quantity: 1, unit_cost: '', key: purchaseItemKey++ });
+        this.items.push({ product_id: '', color_id: '', quantity: 1, unit_cost: '', key: purchaseItemKey++ });
     },
 
     removeItem(index) {
@@ -202,6 +211,7 @@ Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, paymentMetho
     // Al elegir un producto, propone su último costo.
     pickProduct(item) {
         const product = this.products[item.product_id];
+        item.color_id = '';
         if (product) item.unit_cost = product.cost;
     },
 
@@ -376,7 +386,7 @@ const normalize = (text) =>
 let paymentKey = 0;
 
 Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId, customerUrl, backorder }) => ({
-    products, // [{ id, category_id, name, sku, barcode, price, stock, image }]
+    products, // [{ id, category_id, name, sku, barcode, price, stock, image, url, colors: [{ id, name, hex, stock, image }] }]
     methods, // [{ value, label, icon, givesChange }]
     customers, // [{ id, name, origin, detail, balance }] (balance > 0 = debe, < 0 = a favor)
     customerId: null,
@@ -386,7 +396,8 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
     backorder, // encargo que se viene a entregar: { id, customer_id, product_id, quantity } o null
     query: '',
     categoryId: null,
-    cart: [], // [{ product_id, name, price, quantity, stock }]
+    cart: [], // [{ key, product, color, quantity }] (un renglón por producto y color)
+    colorPicker: null, // producto que espera que se elija el color
     discountMode: '$', // '$' | '%'
     discountValue: '',
     method: null, // medio elegido cuando se paga con uno solo ('account' = todo a cuenta corriente)
@@ -416,13 +427,9 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
 
         if (customerId) this.setCustomer(customerId);
 
-        // Entrega de un encargo: el producto ya viene en el carrito.
+        // Entrega de un encargo: el producto ya viene en el carrito (o falta elegir el color).
         const product = this.backorder && this.products.find((item) => item.id === this.backorder.product_id);
-        if (product) {
-            this.add(product);
-            const line = this.cart.find((item) => item.product_id === product.id);
-            if (line) line.quantity = Math.min(this.backorder.quantity, product.stock);
-        }
+        if (product) this.add(product, this.backorder.quantity);
     },
 
     // --- Pantalla ------------------------------------------------------
@@ -438,7 +445,9 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
 
     // Con teclado o lector el cursor espera en el buscador; en el celular abriría el teclado y taparía todo.
     focusSearch() {
-        if (window.matchMedia('(hover: hover)').matches) this.$nextTick(() => this.$refs.search.focus());
+        // $refs se lee ahora: si el botón tocado desaparece (elegir el color), después ya no lo encuentra.
+        const { search } = this.$refs;
+        if (window.matchMedia('(hover: hover)').matches) this.$nextTick(() => search.focus());
     },
 
     // --- Productos -----------------------------------------------------
@@ -472,25 +481,70 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
         }
     },
 
-    add(product) {
-        const line = this.cart.find((item) => item.product_id === product.id);
-        const inCart = line?.quantity ?? 0;
-
-        if (inCart >= product.stock) {
-            return this.flash(product.stock > 0 ? `${product.name}: solo hay ${product.stock} en stock.` : `${product.name}: no hay stock.`);
+    // Con colores, primero hay que elegir cuál se lleva.
+    add(product, quantity = 1) {
+        if (product.colors.length && product.stock > 0) {
+            this.colorPicker = { product, quantity };
+        } else {
+            this.addLine(product, null, quantity);
         }
+    },
+
+    pickColor(color) {
+        const { product, quantity } = this.colorPicker;
+
+        this.closeColorPicker();
+        this.addLine(product, color, quantity);
+    },
+
+    closeColorPicker() {
+        this.colorPicker = null;
+        this.focusSearch();
+    },
+
+    addLine(product, color, quantity) {
+        const key = `${product.id}-${color?.id ?? ''}`;
+        const line = this.cart.find((item) => item.key === key);
+        const available = this.available(product, color);
+
+        if ((line?.quantity ?? 0) >= available) return this.flash(this.stockText(product, color, available));
 
         if (line) {
-            line.quantity++;
+            line.quantity = Math.min(line.quantity + quantity, available);
         } else {
-            this.cart.push({ product_id: product.id, name: product.name, price: product.price, quantity: 1, stock: product.stock });
+            this.cart.push({ key, product, color, quantity: Math.min(quantity, available) });
         }
 
         this.errors = {};
     },
 
-    inCart(product) {
-        return this.cart.find((item) => item.product_id === product.id)?.quantity ?? 0;
+    inCart(product, color = null) {
+        return this.cart
+            .filter((line) => line.product.id === product.id && (!color || line.color?.id === color.id))
+            .reduce((total, line) => total + Number(line.quantity), 0);
+    },
+
+    // Unidades que todavía no se repartieron por color: sirven para cualquiera.
+    unassigned(product) {
+        return product.stock - product.colors.reduce((total, color) => total + color.stock, 0);
+    },
+
+    // Hasta cuántas se pueden llevar de un color, contando los otros de esta venta.
+    // La misma cuenta que Product::availableStock(), que es la que vale al cobrar.
+    available(product, color) {
+        const taken = this.cart
+            .filter((line) => line.product.id === product.id && line.color?.id !== color?.id)
+            .reduce((total, line) => total + Math.max(0, line.quantity - (line.color?.stock ?? 0)), 0);
+
+        return Math.max(0, (color?.stock ?? 0) + this.unassigned(product) - taken);
+    },
+
+    label(product, color) {
+        return color ? `${product.name} (${color.name})` : product.name;
+    },
+
+    stockText(product, color, available) {
+        return available > 0 ? `${this.label(product, color)}: solo hay ${available} en stock.` : `${this.label(product, color)}: no hay stock.`;
     },
 
     // --- Cliente -------------------------------------------------------
@@ -560,14 +614,15 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
         return Boolean(
             this.backorder &&
             this.customerId === this.backorder.customer_id &&
-            this.cart.some((line) => line.product_id === this.backorder.product_id),
+            this.cart.some((line) => line.product.id === this.backorder.product_id),
         );
     },
 
     // --- Carrito -------------------------------------------------------
 
     increment(line) {
-        if (line.quantity >= line.stock) return this.flash(`${line.name}: solo hay ${line.stock} en stock.`);
+        const available = this.available(line.product, line.color);
+        if (line.quantity >= available) return this.flash(this.stockText(line.product, line.color, available));
         line.quantity++;
     },
 
@@ -577,7 +632,8 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
 
     // Cantidad escrita a mano: entre 1 y el stock.
     fixQuantity(line) {
-        line.quantity = Math.min(Math.max(1, Math.floor(Number(line.quantity) || 1)), line.stock);
+        const available = this.available(line.product, line.color);
+        line.quantity = Math.max(1, Math.min(Math.floor(Number(line.quantity) || 1), available));
     },
 
     remove(index) {
@@ -601,7 +657,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
     // --- Totales -------------------------------------------------------
 
     get subtotal() {
-        return round2(this.cart.reduce((total, line) => total + line.price * line.quantity, 0));
+        return round2(this.cart.reduce((total, line) => total + line.product.price * line.quantity, 0));
     },
 
     get discount() {
@@ -753,7 +809,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 },
                 body: JSON.stringify({
-                    items: this.cart.map(({ product_id, quantity }) => ({ product_id, quantity })),
+                    items: this.cart.map(({ product, color, quantity }) => ({ product_id: product.id, color_id: color?.id ?? null, quantity })),
                     discount: this.discount,
                     payments: this.payments,
                     customer_id: this.customerId,
@@ -772,7 +828,9 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
             // El stock de la pantalla queda igual al de la base.
             Object.entries(data.stocks).forEach(([id, stock]) => {
                 const product = this.products.find((item) => item.id === Number(id));
-                if (product) product.stock = stock;
+                if (!product) return;
+                product.stock = stock;
+                product.colors.forEach((color) => (color.stock = data.color_stocks[color.id] ?? color.stock));
             });
 
             if (data.customer && this.customer) this.customer.balance = data.customer.balance;
@@ -973,10 +1031,11 @@ Alpine.store('cart', {
 
 /**
  * Ficha de la tienda: fotos y color elegido. Al tocar un color se ven sus fotos y después las generales.
+ * Si un color se agotó se puede mirar, pero no agregar al carrito.
  * Se usa en resources/views/shop/products/show.blade.php; las fotos vienen de Product::gallery().
  */
-Alpine.data('productGallery', (gallery, colors) => ({
-    color: colors[0]?.id ?? null,
+Alpine.data('productGallery', (gallery, colors, stock) => ({
+    color: (colors.find((color) => color.available > 0) ?? colors[0])?.id ?? null, // [{ id, name, available }]
     current: 0,
 
     get photos() {
@@ -991,6 +1050,11 @@ Alpine.data('productGallery', (gallery, colors) => ({
 
     get colorName() {
         return colors.find((color) => color.id === this.color)?.name;
+    },
+
+    // Cuántas se pueden comprar de lo elegido.
+    get available() {
+        return colors.find((color) => color.id === this.color)?.available ?? stock;
     },
 
     // Mantiene el tipo de foto: si estaba mirando la cama, ve la cama del otro color.

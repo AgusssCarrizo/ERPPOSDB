@@ -38,6 +38,14 @@ class Cart
     }
 
     /**
+     * El color de un renglón: "12-3" → 3. Sin color, 0.
+     */
+    private static function colorId(int|string $key): int
+    {
+        return Str::contains((string) $key, '-') ? (int) Str::after((string) $key, '-') : 0;
+    }
+
+    /**
      * Suma unidades de un producto. No deja pasar el stock: devuelve la cantidad que quedó.
      */
     public function add(Product $product, int $quantity = 1, ?ProductColor $color = null): int
@@ -47,16 +55,17 @@ class Cart
 
     /**
      * Fija la cantidad de un producto (0 lo quita). Devuelve la cantidad que quedó.
-     * El stock es uno solo por producto: lo que ya hay de otros colores también cuenta.
+     * Lo que ya hay de otros colores cuenta si usa unidades sin repartir (ver Product::availableStock()).
      */
     public function set(Product $product, int $quantity, ?ProductColor $color = null): int
     {
         $key = self::key($product, $color);
         $quantities = $this->quantities();
-        $otherColors = collect($quantities)
+        $taken = collect($quantities)
             ->filter(fn (int $units, int|string $line) => (int) $line === $product->id && $line !== $key)
-            ->sum();
-        $quantity = max(0, min($quantity, $product->stock - $otherColors));
+            ->mapWithKeys(fn (int $units, int|string $line) => [self::colorId($line) => $units])
+            ->all();
+        $quantity = max(0, min($quantity, $product->availableStock($color, $taken)));
 
         if ($quantity === 0) {
             unset($quantities[$key]);
@@ -102,21 +111,20 @@ class Cart
             ->with('colors')
             ->findMany(collect($quantities)->keys()->map(fn (int|string $key) => (int) $key)->unique())
             ->keyBy('id');
-        $left = $products->map(fn (Product $product) => $product->stock);
+        $taken = [];   // [producto => [color => unidades]] de los renglones ya leídos
 
         $lines = collect($quantities)
-            ->map(function (int $quantity, int|string $key) use ($products, $left) {
+            ->map(function (int $quantity, int|string $key) use ($products, &$taken) {
                 $product = $products->get((int) $key);
-                $colorId = (int) Str::after((string) $key, '-');
-                $color = Str::contains((string) $key, '-') ? $product?->colors->find($colorId) : null;
+                $color = $product?->colors->find(self::colorId($key));
 
                 // Ya no se vende, o se quitó ese color.
                 if ($product === null || self::key($product, $color) !== $key) {
                     return null;
                 }
 
-                $quantity = min($quantity, $left[$product->id]);
-                $left[$product->id] -= $quantity;
+                $quantity = min($quantity, $product->availableStock($color, $taken[$product->id] ?? []));
+                $taken[$product->id][(int) $color?->id] = $quantity;
 
                 return $quantity === 0 ? null : [
                     'product' => $product,

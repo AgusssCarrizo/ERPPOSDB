@@ -137,6 +137,7 @@ class CashController extends Controller
                 'items' => $sale->items->map(fn (SaleItem $item) => [
                     'product_id' => $item->product_id,
                     'product' => $item->product?->name,
+                    'color' => $item->color_name,
                     'quantity' => $item->quantity,
                     'unit_price' => (float) $item->unit_price,
                     'tax_rate' => (float) $item->tax_rate,

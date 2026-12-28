@@ -14,8 +14,8 @@
     @else
         <form method="POST" action="{{ route('erp.purchases.store') }}"
               x-data="purchaseForm({
-                  products: @js($products->mapWithKeys(fn ($p) => [$p->id => ['cost' => (float) $p->cost_price, 'stock' => $p->stock]])),
-                  items: @js(array_values(old('items', [['product_id' => '', 'quantity' => 1, 'unit_cost' => '']]))),
+                  products: @js($products->mapWithKeys(fn ($p) => [$p->id => ['cost' => (float) $p->cost_price, 'stock' => $p->stock, 'colors' => $p->colors->map->only(['id', 'name'])]])),
+                  items: @js(array_values(old('items', [['product_id' => '', 'color_id' => '', 'quantity' => 1, 'unit_cost' => '']]))),
                   taxAmount: @js(old('tax_amount', '')),
                   paidNow: @js(old('paid_now', '')),
                   paymentMethod: @js(old('payment_method', 'cash')),
@@ -78,6 +78,14 @@
                                                 <option value="{{ $product->id }}">{{ $product->name }} · {{ $product->sku }}</option>
                                             @endforeach
                                         </select>
+                                        <template x-if="products[item.product_id]?.colors.length">
+                                            <select :name="`items[${index}][color_id]`" x-model="item.color_id" class="form-input mt-2" aria-label="Color" required>
+                                                <option value="">¿Qué color llegó? (una línea por color)</option>
+                                                <template x-for="color in products[item.product_id].colors" :key="color.id">
+                                                    <option :value="color.id" x-text="color.name" :selected="String(color.id) === String(item.color_id)"></option>
+                                                </template>
+                                            </select>
+                                        </template>
                                         <p class="mt-1 text-xs text-zinc-500" x-show="item.product_id" x-cloak>
                                             Stock actual: <span x-text="products[item.product_id]?.stock"></span>
                                             · Último costo: <span x-text="money(products[item.product_id]?.cost)"></span>

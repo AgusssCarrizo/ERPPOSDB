@@ -95,6 +95,20 @@ class PurchasingTest extends TestCase
         ])->assertSessionHasErrors('items.0.product_id');
     }
 
+    public function test_each_color_is_received_in_its_own_line(): void
+    {
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create(['stock' => 0, 'cost_price' => 100]);
+        $camel = $product->colors()->create(['name' => 'Camel', 'hex' => '#c49e74', 'position' => 0]);
+        $white = $product->colors()->create(['name' => 'Blanco', 'hex' => '#ffffff', 'position' => 1]);
+        $line = fn (?int $color, int $quantity) => ['product_id' => $product->id, 'color_id' => $color, 'quantity' => $quantity, 'unit_cost' => '120'];
+
+        $this->purchase($supplier, [$line(null, 1)])->assertSessionHasErrors('items.0.product_id');
+        $this->purchase($supplier, [$line($camel->id, 3), $line($white->id, 2)])->assertSessionHasNoErrors();
+
+        $this->assertSame([5, 3, 2], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+    }
+
     public function test_price_review_only_for_changed_costs(): void
     {
         $supplier = Supplier::factory()->create();
