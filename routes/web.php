@@ -16,6 +16,7 @@ use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\PartnerController;
 use App\Http\Controllers\Erp\ProductColorController;
+use App\Http\Controllers\Erp\ProductColorStockController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductExportController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
@@ -136,6 +137,7 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     // scopeBindings: el color o la foto tienen que ser de ese producto.
     Route::scopeBindings()->group(function () {
         Route::post('productos/{product}/colores', [ProductColorController::class, 'store'])->name('products.colors.store');
+        Route::put('productos/{product}/colores/stock', ProductColorStockController::class)->name('products.colors.stock');
         Route::delete('productos/{product}/colores/{color}', [ProductColorController::class, 'destroy'])->name('products.colors.destroy');
         Route::post('productos/{product}/fotos', [ProductPhotoController::class, 'store'])->name('products.photos.store');
         Route::delete('productos/{product}/fotos/{photo}', [ProductPhotoController::class, 'destroy'])->name('products.photos.destroy');

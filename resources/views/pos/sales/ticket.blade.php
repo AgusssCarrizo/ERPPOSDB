@@ -34,7 +34,7 @@
 
     @foreach ($sale->items as $item)
         <div class="item">
-            <div>{{ $item->product->name }}</div>
+            <div>{{ $item->product->name }}{{ $item->color_name ? " ({$item->color_name})" : '' }}</div>
             <div class="row muted">
                 <span>{{ $item->quantity }} x {{ money($item->unit_price) }}</span>
                 <span>{{ money($item->subtotal) }}</span>

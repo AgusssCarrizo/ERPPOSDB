@@ -57,6 +57,11 @@ class CartController extends Controller
 
         $previous = $cart->quantities()[Cart::key($product, $color)] ?? 0;
         $quantity = $cart->add($product, (int) ($validated['quantity'] ?? 1), $color);
+
+        if ($quantity === 0) {
+            return $this->respond($request, $cart, "No quedan unidades de {$product->shop_name}".($color ? " ({$color->name})" : '').'.', 422);
+        }
+
         $visits->addedToCart();
 
         $message = $quantity === $previous
@@ -85,7 +90,7 @@ class CartController extends Controller
 
         return to_route('shop.cart.index')->with(
             'cart_message',
-            $quantity < $validated['quantity'] ? "De {$product->shop_name} quedan solo {$product->stock}." : null,
+            $quantity < $validated['quantity'] ? "De {$product->shop_name} quedan solo {$quantity}." : null,
         );
     }
 

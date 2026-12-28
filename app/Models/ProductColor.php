@@ -8,11 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Color que se puede elegir en la tienda. No tiene stock propio: el stock es uno solo por producto.
+ * Color (o diseño) que se elige al vender y en la tienda. Su stock es una parte del stock del producto
+ * y solo cambia a través de App\Services\Inventory.
  */
-#[Fillable(['product_id', 'name', 'hex', 'position'])]
+#[Fillable(['product_id', 'name', 'hex', 'position', 'stock'])]
 class ProductColor extends Model
 {
+    protected function casts(): array
+    {
+        return ['stock' => 'integer'];
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);

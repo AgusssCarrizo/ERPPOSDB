@@ -71,7 +71,7 @@ class SaleController extends Controller
             $request->backorder(),
         );
 
-        $sale->load(['payments', 'items.product']);
+        $sale->load(['payments', 'items.product.colors']);
 
         return response()->json([
             'number' => $sale->number,
@@ -83,6 +83,7 @@ class SaleController extends Controller
             'ticket_url' => route('pos.sales.ticket', $sale),
             // Stock actualizado para que la pantalla quede al día sin recargar.
             'stocks' => $sale->items->mapWithKeys(fn ($item) => [$item->product_id => $item->product->stock]),
+            'color_stocks' => $sale->items->flatMap(fn ($item) => $item->product->colors)->pluck('stock', 'id'),
         ], 201);
     }
 

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['purchase_id', 'product_id', 'quantity', 'unit_cost', 'previous_cost', 'subtotal', 'price_reviewed_at'])]
+#[Fillable(['purchase_id', 'product_id', 'color_name', 'quantity', 'unit_cost', 'previous_cost', 'subtotal', 'price_reviewed_at'])]
 class PurchaseItem extends Model
 {
     protected function casts(): array

@@ -34,6 +34,9 @@
                         <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset {{ $movement->type->badgeClasses() }}">
                             {{ $movement->type->label() }}
                         </span>
+                        @if ($movement->color_name)
+                            <span class="ml-1 text-xs font-medium text-zinc-700">{{ $movement->color_name }}</span>
+                        @endif
                         @if ($movement->reason)
                             <span class="ml-1 text-xs text-zinc-500">{{ $movement->reason->label() }}</span>
                         @endif

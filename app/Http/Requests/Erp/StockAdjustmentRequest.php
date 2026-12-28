@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Erp;
 
 use App\Enums\AdjustmentReason;
+use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ class StockAdjustmentRequest extends FormRequest
 
         return [
             'product_id' => ['required', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'color_id' => ['nullable', 'integer'],
             'mode' => ['required', Rule::in(array_keys(self::MODES))],
             'quantity' => ['required', 'integer', $isCount ? 'min:0' : 'min:1', 'max:1000000'],
             'reason' => [Rule::requiredIf(! $isCount), 'nullable', Rule::enum(AdjustmentReason::class)],
@@ -41,7 +43,8 @@ class StockAdjustmentRequest extends FormRequest
     }
 
     /**
-     * El motivo tiene que corresponder al modo (ej. "Rotura" no puede sumar).
+     * El motivo tiene que corresponder al modo (ej. "Rotura" no puede sumar), y si el producto tiene
+     * colores hay que decir cuál (con el stock ya repartido: si no, no se sabe cuántas hay de ese).
      */
     public function after(): array
     {
@@ -52,6 +55,18 @@ class StockAdjustmentRequest extends FormRequest
 
                 if ($reason && $direction && ! $reason->allows($direction)) {
                     $validator->errors()->add('reason', "\"{$reason->label()}\" no corresponde a ".($direction === 'in' ? 'sumar' : 'restar').' stock.');
+                }
+
+                $product = Product::find($this->input('product_id'));
+
+                if ($product?->colors->isEmpty() ?? true) {
+                    return;
+                }
+
+                if ($product->unassignedStock() > 0) {
+                    $validator->errors()->add('color_id', 'Primero cargá cuántas hay de cada color, en la ficha del producto.');
+                } elseif (! $product->colors->contains($this->integer('color_id'))) {
+                    $validator->errors()->add('color_id', 'Elegí el color.');
                 }
             },
         ];

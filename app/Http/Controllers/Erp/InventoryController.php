@@ -54,7 +54,7 @@ class InventoryController extends Controller
     public function create(Request $request): View
     {
         return view('erp.inventory.adjust', [
-            'products' => Product::orderBy('name')->get(['id', 'name', 'sku', 'stock']),
+            'products' => Product::with('colors')->orderBy('name')->get(['id', 'name', 'sku', 'stock']),
             'selected' => $request->integer('product') ?: null,
             'reasons' => AdjustmentReason::cases(),
             'modes' => StockAdjustmentRequest::MODES,
@@ -67,16 +67,19 @@ class InventoryController extends Controller
         $product = Product::findOrFail($request->integer('product_id'));
         $quantity = $request->integer('quantity');
         $note = $request->input('note');
+        $color = $product->colors->find($request->input('color_id'));
 
         $movement = match ($request->input('mode')) {
-            'add' => $inventory->adjust($product, $quantity, $request->enum('reason', AdjustmentReason::class), $note),
-            'remove' => $inventory->adjust($product, -$quantity, $request->enum('reason', AdjustmentReason::class), $note),
-            'count' => $inventory->count($product, $quantity, $note),
+            'add' => $inventory->adjust($product, $quantity, $request->enum('reason', AdjustmentReason::class), $note, $color),
+            'remove' => $inventory->adjust($product, -$quantity, $request->enum('reason', AdjustmentReason::class), $note, $color),
+            'count' => $inventory->count($product, $quantity, $note, $color),
         };
 
+        $name = $product->name.($color ? " ({$color->name})" : '');
+        $stock = ($color ?? $product)->fresh()->stock;
         $message = $movement
-            ? "Stock de \"{$product->name}\" actualizado: ahora hay {$product->stock}."
-            : "El conteo de \"{$product->name}\" coincide con el sistema ({$product->stock}). No hizo falta ajustar.";
+            ? "Stock de \"{$name}\" actualizado: ahora hay {$stock}."
+            : "El conteo de \"{$name}\" coincide con el sistema ({$stock}). No hizo falta ajustar.";
 
         $redirect = $request->input('return') === 'inventory'
             ? redirect()->route('erp.inventory.index')

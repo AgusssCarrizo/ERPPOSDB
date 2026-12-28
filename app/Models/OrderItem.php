@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['order_id', 'product_id', 'product_name', 'quantity', 'unit_price', 'tax_rate', 'unit_cost', 'subtotal'])]
+#[Fillable(['order_id', 'product_id', 'product_color_id', 'product_name', 'quantity', 'unit_price', 'tax_rate', 'unit_cost', 'subtotal'])]
 class OrderItem extends Model
 {
     protected function casts(): array
@@ -23,6 +23,14 @@ class OrderItem extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    /**
+     * Color elegido. Null si el producto no tiene colores o si el color se eliminó.
+     */
+    public function color(): BelongsTo
+    {
+        return $this->belongsTo(ProductColor::class, 'product_color_id');
     }
 
     public function product(): BelongsTo
