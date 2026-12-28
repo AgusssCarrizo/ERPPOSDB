@@ -53,6 +53,17 @@ class Product extends Model
     public const FINAL_PRICE_SQL = '(sale_price * (1 + tax_rate / 100.0))';
 
     /**
+     * Cuántos días es "novedad" un producto desde que se publicó en la tienda.
+     */
+    public const NEW_ARRIVAL_DAYS = 30;
+
+    /**
+     * Las novedades empiezan a contarse este día. Lo anterior se cargó todo junto al abrir la tienda:
+     * sin este límite, el primer mes casi todo el catálogo sería "novedad".
+     */
+    private const NEW_ARRIVALS_SINCE = '2026-12-28';
+
+    /**
      * Abreviaturas de depósito que se escriben completas en la tienda: "C/VASO" -> "con vaso".
      */
     private const SHOP_ABBREVIATIONS = [
@@ -72,6 +83,7 @@ class Product extends Model
             'min_stock' => 'integer',
             'is_active' => 'boolean',
             'is_published' => 'boolean',
+            'published_at' => 'datetime',
             'is_featured' => 'boolean',
         ];
     }
@@ -82,6 +94,14 @@ class Product extends Model
      */
     protected static function booted(): void
     {
+        // Fecha de publicación (para Novedades). Solo la primera vez: ocultar un producto viejo
+        // y volver a mostrarlo no lo hace nuevo.
+        static::saving(function (Product $product) {
+            if ($product->is_published && $product->published_at === null) {
+                $product->published_at = now();
+            }
+        });
+
         static::created(function (Product $product) {
             if ($product->stock !== 0) {
                 $product->stockMovements()->create([
@@ -191,6 +211,15 @@ class Product extends Model
     protected function availableInStore(Builder $query): void
     {
         $query->publishedInStore()->where('stock', '>', 0);
+    }
+
+    /**
+     * Novedades: publicado hace poco. Con el tiempo sale solo, no hay que sacarlo a mano.
+     */
+    #[Scope]
+    protected function newArrivals(Builder $query): void
+    {
+        $query->where('published_at', '>=', now()->subDays(self::NEW_ARRIVAL_DAYS)->max(self::NEW_ARRIVALS_SINCE));
     }
 
     /**

@@ -5,8 +5,13 @@
 --}}
 @php
     $onCategoryPage = request()->routeIs('shop.categories.show');
-    // Se vuelve a la sección (Blanquería / Bazar) si hay una; si no, a todos los productos.
-    $parentUrl = fn (array $query = []) => $section ? route('shop.sections.show', [$section, ...$query]) : route('shop.products.index', $query);
+    // Se vuelve a la sección (Blanquería / Bazar) o a Novedades si se está ahí; si no, a todos los productos.
+    $parentUrl = fn (array $query = []) => match (true) {
+        $section !== null => route('shop.sections.show', [$section, ...$query]),
+        $newArrivals => route('shop.new-arrivals', $query),
+        default => route('shop.products.index', $query),
+    };
+    $parentLabel = $section?->label() ?? ($newArrivals ? 'Novedades' : 'Productos');
     $activeFilters = collect([
         'q' => $filters['q'] !== '' ? "“{$filters['q']}”" : null,
         'categoria' => ! $onCategoryPage && $category ? $category->name : null,
@@ -29,11 +34,11 @@
             <a href="{{ route('shop.home') }}" class="hover:text-ink">Inicio</a>
             <x-icon name="chevron-right" class="size-3" />
             @if ($category)
-                <a href="{{ $parentUrl() }}" class="hover:text-ink">{{ $section?->label() ?? 'Productos' }}</a>
+                <a href="{{ $parentUrl() }}" class="hover:text-ink">{{ $parentLabel }}</a>
                 <x-icon name="chevron-right" class="size-3" />
                 <span class="text-ink">{{ $category->name }}</span>
             @else
-                <span class="text-ink">{{ $section?->label() ?? 'Productos' }}</span>
+                <span class="text-ink">{{ $parentLabel }}</span>
             @endif
         </nav>
 

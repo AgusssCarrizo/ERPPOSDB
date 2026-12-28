@@ -12,7 +12,7 @@ use Illuminate\View\View;
 class HomeController extends Controller
 {
     /**
-     * Portada de la tienda: hero, categorías, "Lo más buscado" (los ❤ del ERP), promoción y beneficios.
+     * Portada de la tienda: hero, categorías, novedades, "Lo más buscado" (los ❤ del ERP), promoción y beneficios.
      */
     public function __invoke(): View
     {
@@ -33,6 +33,8 @@ class HomeController extends Controller
                 StoreSection::cases(),
                 fn (StoreSection $section) => $categories->contains('section', $section),
             )),
+            // Lo último publicado. Varios pueden tener la misma fecha (importados juntos): desempata el id.
+            'newArrivals' => Product::availableInStore()->newArrivals()->latest('published_at')->latest('id')->take(8)->get(),
             'featured' => Product::availableInStore()->where('is_featured', true)->latest('updated_at')->take(8)->get(),
             'promoProduct' => $promoProduct,
         ]);
