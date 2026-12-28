@@ -180,7 +180,8 @@ class CashReport
 
     /**
      * Entró / salió / diferencia por medio de pago. Los medios de cobro del mostrador están siempre;
-     * los demás (transferencia, cheque...) aparecen si se usaron.
+     * los demás (cheque, tarjeta...) aparecen si se usaron. Las transferencias van en el renglón de
+     * Mercado Pago, porque salen y entran de esa misma cuenta.
      *
      * @return list<array{label: string, in: float, out: float, balance: float}>
      */
@@ -198,11 +199,17 @@ class CashReport
             }
         }
 
+        $mercadoPago = PaymentMethod::MercadoPago->value;
+        $transfer = PaymentMethod::Transfer->value;
+        $labels[$mercadoPago] = 'Mercado Pago y transferencias';
+        unset($labels[$transfer]);
+
         $rows = [];
 
         foreach ($labels as $value => $label) {
-            $in = $this->collectedWith($value);
-            $out = $this->paidWith($value);
+            $methods = $value === $mercadoPago ? [$mercadoPago, $transfer] : [$value];
+            $in = round(array_sum(array_map($this->collectedWith(...), $methods)), 2);
+            $out = round(array_sum(array_map($this->paidWith(...), $methods)), 2);
             $rows[] = ['label' => $label, 'in' => $in, 'out' => $out, 'balance' => round($in - $out, 2)];
         }
 

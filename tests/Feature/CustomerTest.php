@@ -143,7 +143,7 @@ class CustomerTest extends TestCase
 
         $paymentDay = new CashReport('2026-12-26', '2026-12-26');
         $this->assertEquals(0, $paymentDay->netProfit());
-        $this->assertEquals(300, collect($paymentDay->byMethod())->firstWhere('label', 'Transferencia')['in']);
+        $this->assertEquals(300, collect($paymentDay->byMethod())->firstWhere('label', 'Mercado Pago y transferencias')['in']);
         $this->assertEquals(90, collect($paymentDay->byMethod())->firstWhere('label', 'Efectivo')['out']);
 
         $this->get(route('pos.cash.index'))->assertOk()->assertSee('Cuentas corrientes de clientes')->assertSee($customer->name);
