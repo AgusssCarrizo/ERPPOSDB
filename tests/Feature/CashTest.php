@@ -69,8 +69,9 @@ class CashTest extends TestCase
         $this->assertEquals(350, $report->netProfit());
 
         $this->assertEquals(['label' => 'Efectivo', 'in' => 1420, 'out' => 300, 'balance' => 1120], $this->row($report, 'Efectivo'));
-        $this->assertEquals(['label' => 'Mercado Pago', 'in' => 1000, 'out' => 100, 'balance' => 900], $this->row($report, 'Mercado Pago'));
-        $this->assertEquals(['label' => 'Transferencia', 'in' => 0, 'out' => 50, 'balance' => -50], $this->row($report, 'Transferencia'));
+        // Es la misma cuenta: la transferencia se resta de lo que entró por Mercado Pago, sin renglón propio.
+        $this->assertEquals(['label' => 'Mercado Pago y transferencias', 'in' => 1000, 'out' => 150, 'balance' => 850], $this->row($report, 'Mercado Pago y transferencias'));
+        $this->assertNotContains('Transferencia', array_column($report->byMethod(), 'label'));
     }
 
     public function test_only_counts_what_happened_in_the_period(): void
@@ -99,7 +100,7 @@ class CashTest extends TestCase
         $this->post(route('erp.suppliers.payments.store', $supplier), [
             'amount' => 700, 'method' => 'cash', 'date' => '2026-12-17',
         ])->assertSessionHasNoErrors();
-        // Una transferencia también se resta, de su propio medio.
+        // Una transferencia también se resta, de Mercado Pago.
         $this->post(route('erp.suppliers.payments.store', $supplier), [
             'amount' => 900, 'method' => 'transfer', 'date' => '2026-12-17', 'from_register' => '1',
         ])->assertSessionHasNoErrors();
@@ -107,7 +108,7 @@ class CashTest extends TestCase
         $report = $this->today();
 
         $this->assertEquals(500, $this->row($report, 'Efectivo')['out']);
-        $this->assertEquals(900, $this->row($report, 'Transferencia')['out']);
+        $this->assertEquals(900, $this->row($report, 'Mercado Pago y transferencias')['out']);
         $this->assertEquals(1400, $report->purchasesPaid());
         $this->assertEquals(-1400, $report->moneyLeft());
         $this->assertEquals(0, $report->netProfit());
@@ -172,7 +173,7 @@ class CashTest extends TestCase
 
         $report = $this->today();
         $this->assertEquals(['label' => 'Efectivo', 'in' => 2420, 'out' => 1500.5, 'balance' => 919.5], $this->row($report, 'Efectivo'));
-        $this->assertEquals(['label' => 'Mercado Pago', 'in' => 1500.5, 'out' => 0, 'balance' => 1500.5], $this->row($report, 'Mercado Pago'));
+        $this->assertEquals(['label' => 'Mercado Pago y transferencias', 'in' => 1500.5, 'out' => 0, 'balance' => 1500.5], $this->row($report, 'Mercado Pago y transferencias'));
         $this->assertEquals(2420, $report->sold);
         $this->assertEquals(0, $report->expensesTotal());
         $this->assertEquals(800, $report->netProfit());

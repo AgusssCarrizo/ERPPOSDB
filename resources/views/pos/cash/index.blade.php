@@ -84,7 +84,7 @@
                     <tbody class="divide-y divide-zinc-100">
                         @foreach ($report->byMethod() as $row)
                             <tr>
-                                <td class="cell-title px-5 py-3 font-medium whitespace-nowrap">{{ $row['label'] }}</td>
+                                <td class="cell-title px-5 py-3 font-medium">{{ $row['label'] }}</td>
                                 <td data-label="Entró" class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['in'] > 0 ? money($row['in']) : '—' }}</td>
                                 <td data-label="Salió" class="px-5 py-3 text-right whitespace-nowrap tabular-nums">{{ $row['out'] > 0 ? $signed(-$row['out']) : '—' }}</td>
                                 <td data-label="Diferencia" @class(['px-5 py-3 text-right font-medium whitespace-nowrap tabular-nums', 'text-rose-600' => $row['balance'] < 0])>{{ $signed($row['balance']) }}</td>
