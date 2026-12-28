@@ -164,10 +164,10 @@
                                     @endforeach
                                 </select>
                             </x-form.field>
-                            {{-- Solo el efectivo puede salir de la caja --}}
-                            <label class="flex items-center gap-2 text-sm text-zinc-700" x-show="paidNow > 0 && paymentMethod === 'cash'">
-                                <input type="checkbox" name="from_register" value="1" @checked(old('from_register')) class="size-4 rounded border-zinc-300 accent-indigo-600">
-                                Sale de la caja del local
+                            {{-- Viene marcada: se saca solo si se pagó con plata que no es del negocio --}}
+                            <label class="flex items-center gap-2 text-sm text-zinc-700" x-show="paidNow > 0">
+                                <input type="checkbox" name="from_register" value="1" @checked(old() ? old('from_register') : true) class="size-4 rounded border-zinc-300 accent-indigo-600">
+                                Restar de la Caja
                             </label>
                             <div class="flex justify-between text-sm">
                                 <span class="text-zinc-500">Queda debiendo</span>

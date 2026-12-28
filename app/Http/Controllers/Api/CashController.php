@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CashTransfer;
 use App\Models\CustomerMovement;
 use App\Models\DebtPayment;
 use App\Models\DistributionShare;
@@ -56,6 +57,8 @@ class CashController extends Controller
                 'gross_profit' => $report->grossProfit,
                 'expenses' => $report->expensesTotal(),
                 'net_profit' => $report->netProfit(),
+                'purchases_paid' => $report->purchasesPaid(),
+                'money_left' => $report->moneyLeft(),
             ],
             'by_method' => $report->byMethod(),
             'expenses_by_category' => $report->byCategory(),
@@ -104,6 +107,13 @@ class CashController extends Controller
                 'method' => $share->distribution->method->value,
                 'method_label' => $share->distribution->method->label(),
                 'amount' => (float) $share->amount,
+            ]),
+            // Efectivo pasado a Mercado Pago: ya está sumado en by_method (sale de uno, entra en el otro).
+            'cash_transfers' => $report->transfers->map(fn (CashTransfer $transfer) => [
+                'id' => $transfer->id,
+                'date' => $transfer->date->toDateString(),
+                'amount' => (float) $transfer->amount,
+                'note' => $transfer->note,
             ]),
             'sales' => $sales->map(fn (Sale $sale) => [
                 'id' => $sale->id,

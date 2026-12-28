@@ -6,6 +6,7 @@ use App\Enums\CustomerMovementType;
 use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\SalePaymentMethod;
+use App\Models\CashTransfer;
 use App\Models\CustomerMovement;
 use App\Models\DebtPayment;
 use App\Models\DistributionShare;
@@ -23,6 +24,7 @@ use Illuminate\Support\Collection;
  * Son dos cuentas distintas:
  *  - Plata (byMethod): cobros (del mostrador y de cuentas corrientes) menos gastos, pagos a proveedores
  *    que salieron de la caja, devoluciones a clientes, deudas devueltas y ganancias repartidas a los socios.
+ *    El efectivo pasado a Mercado Pago sale de un medio y entra en el otro: el total no cambia.
  *  - Ganancia: ventas sin IVA menos el costo de lo vendido, menos los gastos. Los pagos a
  *    proveedores NO se restan acá, porque esa mercadería ya se descuenta como costo al venderla.
  *    Devolver una deuda o repartir tampoco la baja: es lo que se hace con la ganancia.
@@ -47,6 +49,9 @@ class CashReport
 
     /** @var Collection<int, DistributionShare> Ganancia que se llevó cada socio */
     public readonly Collection $distributionShares;
+
+    /** @var Collection<int, CashTransfer> Efectivo pasado a Mercado Pago */
+    public readonly Collection $transfers;
 
     /** Ventas del mostrador (los pedidos web se cuentan aparte). */
     public readonly int $salesCount;
@@ -130,6 +135,8 @@ class CashReport
             ->get()
             ->sortByDesc(fn (DistributionShare $share) => [$share->distribution->date->timestamp, $share->distribution_id, -$share->id])
             ->values();
+
+        $this->transfers = CashTransfer::query()->between($from, $to)->latest('date')->latest('id')->get();
     }
 
     /**
@@ -138,6 +145,27 @@ class CashReport
     public function webSold(): float
     {
         return round((float) $this->webOrders->sum('total'), 2);
+    }
+
+    /**
+     * Pagos a proveedores que se restan de la caja. Bajan la plata, no la ganancia.
+     */
+    public function purchasesPaid(): float
+    {
+        return round((float) $this->supplierPayments->sum('amount'), 2);
+    }
+
+    /**
+     * Lo que entró menos lo que salió en el período, sumando todos los medios.
+     */
+    public function moneyLeft(): float
+    {
+        return round((float) collect($this->byMethod())->sum('balance'), 2);
+    }
+
+    public function transfersTotal(): float
+    {
+        return round((float) $this->transfers->sum('amount'), 2);
     }
 
     public function expensesTotal(): float
@@ -202,11 +230,14 @@ class CashReport
     }
 
     /**
-     * Lo que entró por un medio: ventas del mostrador + pagos de cuentas corrientes de clientes.
+     * Lo que entró por un medio: ventas del mostrador + pedidos web + pagos de cuentas corrientes de clientes
+     * + el efectivo que se pasó, si es Mercado Pago.
      */
     private function collectedWith(string $method): float
     {
-        return round(($this->collected[$method] ?? 0) + $this->customerMoney(CustomerMovementType::Payment, $method), 2);
+        $transferred = $method === PaymentMethod::MercadoPago->value ? $this->transfersTotal() : 0;
+
+        return round(($this->collected[$method] ?? 0) + $this->customerMoney(CustomerMovementType::Payment, $method) + $transferred, 2);
     }
 
     private function customerMoney(CustomerMovementType $type, string $method): float
@@ -217,8 +248,8 @@ class CashReport
     }
 
     /**
-     * Lo que se pagó con un medio: gastos + pagos a proveedores desde la caja (siempre en efectivo) + devoluciones a clientes
-     * + deudas devueltas + ganancias repartidas.
+     * Lo que se pagó con un medio: gastos + pagos a proveedores que se restan de la caja + devoluciones a clientes
+     * + deudas devueltas + ganancias repartidas + lo que se pasó a Mercado Pago, si es efectivo.
      */
     private function paidWith(string $method): float
     {
@@ -227,7 +258,8 @@ class CashReport
 
         $debts = $this->debtPayments->filter(fn (DebtPayment $payment) => $payment->method->value === $method)->sum('amount');
         $shares = $this->distributionShares->filter(fn (DistributionShare $share) => $share->distribution->method->value === $method)->sum('amount');
+        $transferred = $method === PaymentMethod::Cash->value ? $this->transfersTotal() : 0;
 
-        return round((float) $expenses + (float) $suppliers + (float) $debts + (float) $shares + $this->customerMoney(CustomerMovementType::Refund, $method), 2);
+        return round((float) $expenses + (float) $suppliers + (float) $debts + (float) $shares + $transferred + $this->customerMoney(CustomerMovementType::Refund, $method), 2);
     }
 }
