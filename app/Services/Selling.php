@@ -25,7 +25,7 @@ class Selling
      * exactamente el total; el vuelto se registra aparte con "tendered".
      * Si la venta entrega un encargo, el encargo queda cerrado.
      *
-     * @param  list<array{product_id: int, quantity: int}>  $items
+     * @param  list<array{product_id: int, color_id?: int|null, quantity: int}>  $items
      * @param  list<array{method: SalePaymentMethod, amount: float|string, tendered?: float|string|null}>  $payments
      */
     public function register(
@@ -38,13 +38,14 @@ class Selling
         ?Backorder $backorder = null,
     ): Sale {
         return DB::transaction(function () use ($items, $payments, $discount, $notes, $customer, $onAccount, $backorder) {
-            $products = Product::query()->findMany(array_column($items, 'product_id'))->keyBy('id');
+            $products = Product::query()->with('colors')->findMany(array_column($items, 'product_id'))->keyBy('id');
 
             $lines = array_map(function (array $item) use ($products) {
                 $product = $products[$item['product_id']];
 
                 return [
                     'product' => $product,
+                    'color' => $product->colors->find($item['color_id'] ?? null),
                     'quantity' => (int) $item['quantity'],
                     'unit_price' => $product->final_price,
                     'subtotal' => round($item['quantity'] * $product->final_price, 2),
@@ -84,6 +85,7 @@ class Selling
             foreach ($lines as $line) {
                 $sale->items()->create([
                     'product_id' => $line['product']->id,
+                    'color_name' => $line['color']?->name,
                     'quantity' => $line['quantity'],
                     'unit_price' => $line['unit_price'],
                     'tax_rate' => $line['product']->tax_rate,
@@ -92,6 +94,7 @@ class Selling
                 ]);
 
                 $this->inventory->record($line['product'], StockMovementType::Sale, -$line['quantity'], [
+                    'color' => $line['color'],
                     'reference' => $sale,
                     'note' => "Venta {$sale->number}",
                 ]);

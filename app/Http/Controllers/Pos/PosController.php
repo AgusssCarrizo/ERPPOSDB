@@ -8,6 +8,7 @@ use App\Models\Backorder;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductColor;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -26,6 +27,7 @@ class PosController extends Controller
         // Se cargan todos los productos activos de una vez: la búsqueda en pantalla es instantánea
         // y funciona igual con el lector de código de barras.
         $products = Product::query()
+            ->with('colors.photos')
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'category_id', 'name', 'sku', 'barcode', 'sale_price', 'tax_rate', 'stock', 'image_path'])
@@ -38,6 +40,14 @@ class PosController extends Controller
                 'price' => $product->final_price,
                 'stock' => $product->stock,
                 'image' => $product->image_url,
+                'url' => route('erp.products.show', $product).'#stock-por-color',
+                'colors' => $product->colors->map(fn (ProductColor $color) => [
+                    'id' => $color->id,
+                    'name' => $color->name,
+                    'hex' => $color->hex,
+                    'stock' => $color->stock,
+                    'image' => $color->photos->first()?->url,
+                ]),
             ]);
 
         return view('pos.index', [

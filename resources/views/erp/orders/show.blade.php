@@ -97,8 +97,10 @@
                                 </td>
                                 <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
                                 @if ($isPending)
-                                    <td data-label="Stock hoy" @class(['px-4 py-3 text-right tabular-nums', 'font-semibold text-rose-600' => $item->product->stock < $item->quantity, 'text-zinc-500' => $item->product->stock >= $item->quantity])>
-                                        {{ $item->product->stock }}
+                                    {{-- Con color, las de ese color --}}
+                                    @php $available = $item->product->availableStock($item->color); @endphp
+                                    <td data-label="Stock hoy" @class(['px-4 py-3 text-right tabular-nums', 'font-semibold text-rose-600' => $available < $item->quantity, 'text-zinc-500' => $available >= $item->quantity])>
+                                        {{ $available }}
                                     </td>
                                 @endif
                                 <td data-label="Precio unit." class="px-4 py-3 text-right whitespace-nowrap tabular-nums">{{ money($item->unit_price) }}</td>

@@ -19,9 +19,13 @@
         @php
             $gallery = $product->gallery();
             $colors = $product->colors;
+            // Cuántas se pueden comprar de cada color; arranca elegido el primero que tenga.
+            $available = $colors->mapWithKeys(fn ($color) => [$color->id => $product->availableStock($color)]);
+            $firstColor = $colors->first(fn ($color) => $available[$color->id] > 0) ?? $colors->first();
+            $firstAvailable = $firstColor ? $available[$firstColor->id] : $product->stock;
         @endphp
         <div class="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-20"
-             x-data="productGallery(@js($gallery), @js($colors->map->only(['id', 'name'])->values()))">
+             x-data="productGallery(@js($gallery), @js($colors->map(fn ($color) => ['id' => $color->id, 'name' => $color->name, 'available' => $available[$color->id]])->values()), {{ $product->stock }})">
             {{-- Foto: vertical como en el diseño, y fija mientras se lee la ficha --}}
             <div class="min-w-0 self-start lg:sticky lg:top-28">
             <div class="relative aspect-[4/5] overflow-hidden rounded-[2rem] bg-white shadow-lg shadow-ink/5 sm:rounded-[3rem]">
@@ -86,9 +90,10 @@
                 </div>
 
                 @if ($product->stock > 0)
-                    <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                        <span class="size-1.5 rounded-full bg-emerald-500"></span>
-                        {{ $product->stock <= $product->min_stock ? '¡Últimas unidades!' : 'Disponible' }}
+                    <p class="mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold"
+                       :class="available > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'">
+                        <span class="size-1.5 rounded-full" :class="available > 0 ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+                        <span x-text="available > {{ $product->min_stock }} ? 'Disponible' : (available > 0 ? '¡Últimas unidades!' : `${colorName}: agotado por ahora`)">{{ $firstAvailable <= $product->min_stock ? '¡Últimas unidades!' : 'Disponible' }}</span>
                     </p>
                 @else
                     <p class="mt-3 inline-flex items-center gap-2 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-800">
@@ -100,14 +105,18 @@
                 {{-- Colores: el botón cambia las fotos y es el color que se agrega al carrito --}}
                 @if ($colors->isNotEmpty())
                     <div class="mt-8">
-                        <p class="text-xs font-semibold tracking-[0.12em] text-ink/50 uppercase">Color: <b class="text-ink" x-text="colorName">{{ $colors->first()->name }}</b></p>
+                        <p class="text-xs font-semibold tracking-[0.12em] text-ink/50 uppercase">Color: <b class="text-ink" x-text="colorName">{{ $firstColor->name }}</b></p>
                         <div class="mt-3 flex flex-wrap gap-3">
                             @foreach ($colors as $color)
                                 <button type="button" @click="pick({{ $color->id }})" :aria-pressed="color === {{ $color->id }}"
                                         class="flex cursor-pointer items-center gap-2.5 rounded-full bg-white py-2 pr-4 pl-2 text-sm font-medium transition"
                                         :class="color === {{ $color->id }} ? 'ring-2 ring-ink' : 'ring-1 ring-ink/15 hover:ring-ink/40'">
                                     <span class="size-7 rounded-full ring-1 ring-ink/15 ring-inset" style="background-color: {{ $color->hex }}"></span>
-                                    {{ $color->name }}
+                                    @if ($available[$color->id] > 0 || $product->stock <= 0)
+                                        {{ $color->name }}
+                                    @else
+                                        <span class="text-ink/50"><s>{{ $color->name }}</s> <span class="text-xs">Agotado</span></span>
+                                    @endif
                                 </button>
                             @endforeach
                         </div>
@@ -124,24 +133,25 @@
                         @csrf
                         <input type="hidden" name="product_id" value="{{ $product->id }}">
                         @if ($colors->isNotEmpty())
-                            <input type="hidden" name="color_id" value="{{ $colors->first()->id }}" :value="color">
+                            <input type="hidden" name="color_id" value="{{ $firstColor->id }}" :value="color">
                         @endif
                         <div class="flex gap-3">
-                            <div x-data="{ quantity: 1 }" class="flex shrink-0 items-center rounded-full bg-white ring-1 ring-ink/10">
+                            <div x-data="{ quantity: 1 }" x-init="$watch('color', () => quantity = Math.max(1, Math.min(quantity, available)))" class="flex shrink-0 items-center rounded-full bg-white ring-1 ring-ink/10">
                                 <button type="button" @click="quantity = Math.max(1, quantity - 1)" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Menos">
                                     <x-icon name="minus" class="size-3.5" />
                                 </button>
                                 <label for="quantity" class="sr-only">Cantidad</label>
-                                <input id="quantity" type="number" name="quantity" min="1" max="{{ $product->stock }}" x-model.number="quantity"
+                                <input id="quantity" type="number" name="quantity" min="1" max="{{ $firstAvailable }}" :max="Math.max(1, available)" x-model.number="quantity"
                                        class="w-7 [appearance:textfield] bg-transparent text-center font-bold tabular-nums focus:outline-none [&::-webkit-inner-spin-button]:appearance-none">
-                                <button type="button" @click="quantity = Math.min({{ $product->stock }}, quantity + 1)" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Más">
+                                <button type="button" @click="quantity = Math.max(1, Math.min(available, quantity + 1))" class="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-sand-light sm:size-13" title="Más">
                                     <x-icon name="plus" class="size-3.5" />
                                 </button>
                             </div>
-                            <button type="submit" :disabled="busy" class="shop-btn flex-1 cursor-pointer px-4 shadow-lg shadow-ink/15 disabled:opacity-60">Agregar al carrito</button>
+                            <button type="submit" :disabled="busy || available <= 0" class="shop-btn flex-1 cursor-pointer px-4 shadow-lg shadow-ink/15 disabled:cursor-not-allowed disabled:opacity-60"
+                                    x-text="available > 0 ? 'Agregar al carrito' : 'Agotado'">Agregar al carrito</button>
                         </div>
-                        <button type="submit" name="buy_now" value="1" data-go-to="{{ route('shop.cart.index') }}" :disabled="busy"
-                                class="shop-btn-outline w-full cursor-pointer border-2 border-ink hover:bg-ink hover:text-white disabled:opacity-60">Comprar ahora</button>
+                        <button type="submit" name="buy_now" value="1" data-go-to="{{ route('shop.cart.index') }}" :disabled="busy || available <= 0"
+                                class="shop-btn-outline w-full cursor-pointer disabled:cursor-not-allowed border-2 border-ink hover:bg-ink hover:text-white disabled:opacity-60">Comprar ahora</button>
                     </form>
                 @endif
 

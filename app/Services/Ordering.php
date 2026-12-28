@@ -46,6 +46,7 @@ class Ordering
             foreach ($lines as $line) {
                 $order->items()->create([
                     'product_id' => $line['product']->id,
+                    'product_color_id' => $line['color']->id ?? null,
                     // Con el color, para saber cuál preparar: "Sábana King 1200 hilos (Camel)".
                     'product_name' => mb_substr($line['product']->shop_name, 0, 210).(isset($line['color']) ? " ({$line['color']->name})" : ''),
                     'quantity' => $line['quantity'],
@@ -138,12 +139,13 @@ class Ordering
     {
         try {
             $this->inventory->record($item->product, StockMovementType::WebOrder, $quantity, [
+                'color' => $item->color,
                 'reference' => $item->order,
                 'note' => $note,
             ]);
         } catch (ValidationException) {
             throw ValidationException::withMessages([
-                'status' => "No alcanza el stock de \"{$item->product_name}\": hay {$item->product->fresh()->stock} y el pedido lleva {$item->quantity}. Cargá la compra o ajustá el pedido con el cliente.",
+                'status' => "No alcanza el stock de \"{$item->product_name}\": hay {$item->product->fresh()->availableStock($item->color)} y el pedido lleva {$item->quantity}. Cargá la compra o ajustá el pedido con el cliente.",
             ]);
         }
     }

@@ -39,7 +39,7 @@
                         @foreach ($sale->items as $item)
                             <tr>
                                 <td class="cell-title px-4 py-3">
-                                    <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product->name }}</a>
+                                    <a href="{{ route('erp.products.show', $item->product) }}" class="hover:text-indigo-600">{{ $item->product->name }}{{ $item->color_name ? " ({$item->color_name})" : '' }}</a>
                                     <span class="block font-mono text-xs text-zinc-500">{{ $item->product->sku }}</span>
                                 </td>
                                 <td data-label="Cantidad" class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>

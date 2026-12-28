@@ -108,6 +108,35 @@ class Product extends Model
     }
 
     /**
+     * Unidades que todavía no se sabe de qué color son: las que ya estaban antes de contar por color.
+     */
+    public function unassignedStock(): int
+    {
+        return max(0, $this->stock - (int) $this->colors->sum('stock'));
+    }
+
+    /**
+     * Cuántas se pueden vender de un color: las suyas más las que están sin repartir.
+     * $taken son las unidades de otros colores en la misma venta o carrito ([id del color => cantidad]):
+     * si alguno lleva más de las que tiene, ya usó parte de las que están sin repartir.
+     * Sin colores (o sin color elegido) es el stock que no es de ningún color.
+     *
+     * @param  array<int, int>  $taken
+     */
+    public function availableStock(?ProductColor $color = null, array $taken = []): int
+    {
+        $unassigned = $this->unassignedStock();
+
+        foreach ($taken as $colorId => $quantity) {
+            if ($colorId !== $color?->id) {
+                $unassigned -= max(0, $quantity - (int) $this->colors->find($colorId)?->stock);
+            }
+        }
+
+        return max(0, (int) $this->colors->find($color?->id)?->stock + $unassigned);
+    }
+
+    /**
      * Fotos de la ficha, además de la portada (image_path).
      */
     public function photos(): HasMany
