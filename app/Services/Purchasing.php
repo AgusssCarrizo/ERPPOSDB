@@ -70,7 +70,7 @@ class Purchasing
                     'date' => $purchase->date,
                     'amount' => $payment['amount'],
                     'method' => $payment['method'],
-                    'from_register' => $this->leavesRegister($payment['method'], $payment['from_register'] ?? false),
+                    'from_register' => $payment['from_register'] ?? false,
                     'note' => "Pago con la compra {$purchase->number}",
                 ]);
             }
@@ -80,21 +80,13 @@ class Purchasing
     }
 
     /**
-     * Pago a cuenta de la deuda con un proveedor. $fromRegister: la plata salió de la caja del local.
+     * Pago a cuenta de la deuda con un proveedor. $fromRegister: se resta de la Caja del período, con cualquier medio de pago.
      */
     public function pay(Supplier $supplier, float $amount, PaymentMethod $method, string $date, ?string $note = null, bool $fromRegister = false): void
     {
         $supplier->payments()->create([
             ...compact('amount', 'method', 'date', 'note'),
-            'from_register' => $this->leavesRegister($method, $fromRegister),
+            'from_register' => $fromRegister,
         ]);
-    }
-
-    /**
-     * De la caja solo puede salir efectivo, aunque la casilla haya quedado marcada.
-     */
-    private function leavesRegister(PaymentMethod $method, bool $checked): bool
-    {
-        return $checked && $method === PaymentMethod::Cash;
     }
 }

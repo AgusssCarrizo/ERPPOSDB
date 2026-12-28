@@ -5,6 +5,7 @@
 
     @php
         $netProfit = $report->netProfit();
+        $moneyLeft = $report->moneyLeft();
         $operations = $report->salesCount + $report->webOrders->count();
         // money() pone el signo después del $; acá un negativo se lee mejor como "− $ 1.000,00".
         $signed = fn (float $amount) => ($amount < 0 ? '− ' : '').money(abs($amount));
@@ -15,7 +16,10 @@
             <h1 class="text-2xl font-semibold tracking-tight">Caja</h1>
             <p class="mt-1 text-sm text-zinc-500">Lo que entró por el mostrador y la web, lo que gastaste y cuánto te quedó de ganancia.</p>
         </div>
-        <a href="{{ route('pos.expenses.create') }}" class="btn-primary"><x-icon name="plus" class="size-4" /> Agregar gasto</a>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ route('pos.transfers.create') }}" class="btn-secondary"><x-icon name="arrow-right" class="size-4" /> Pasar efectivo a Mercado Pago</a>
+            <a href="{{ route('pos.expenses.create') }}" class="btn-primary"><x-icon name="plus" class="size-4" /> Agregar gasto</a>
+        </div>
     </div>
 
     {{-- Período --}}
@@ -40,18 +44,21 @@
     </form>
 
     {{-- Resumen --}}
-    <div class="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <div class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <x-stat-card :label="'Vendido · '.$operations.' '.($operations === 1 ? 'venta' : 'ventas')" :value="money($report->sold)" icon="receipt" tone="indigo"
                      :href="route('pos.sales.index', ['from' => $report->from, 'to' => $report->to])" />
         <x-stat-card label="Ganancia de las ventas" :value="$signed($report->grossProfit)" icon="tag" />
         <x-stat-card label="Gastos" :value="money($report->expensesTotal())" icon="minus" tone="amber" />
         <x-stat-card label="Ganancia final" :value="$signed($netProfit)" icon="banknotes" :tone="$netProfit < 0 ? 'rose' : 'emerald'" />
+        <x-stat-card label="Compras pagadas" :value="money($report->purchasesPaid())" icon="truck" tone="amber" />
+        <x-stat-card label="Quedó en la caja" :value="$signed($moneyLeft)" icon="calculator" :tone="$moneyLeft < 0 ? 'rose' : 'emerald'" />
     </div>
     <p class="mt-2 text-xs text-zinc-500">
         @if ($report->webOrders->isNotEmpty())
             Vendido y ganancia incluyen {{ money($report->webSold()) }} de la tienda online ({{ $report->webOrders->count() }} {{ $report->webOrders->count() === 1 ? 'pedido cobrado' : 'pedidos cobrados' }}).
         @endif
         Ganancia de las ventas: lo vendido sin IVA menos el costo de los productos. Ganancia final: eso menos los gastos.
+        Quedó en la caja: toda la plata que entró menos la que salió, incluidas las compras pagadas.
         @if ($report->onAccount > 0)
             De lo vendido, {{ money($report->onAccount) }} quedaron en cuenta corriente: cuentan como ganancia, pero esa plata todavía no entró.
         @endif
@@ -157,6 +164,33 @@
         @endif
     </section>
 
+    {{-- Efectivo pasado a Mercado Pago --}}
+    @if ($report->transfers->isNotEmpty())
+        <section class="card mt-6 overflow-hidden">
+            <header class="card-header">
+                <h2 class="font-medium">Efectivo pasado a Mercado Pago</h2>
+                <p class="text-sm text-zinc-500">Es la misma plata en otro lugar: no cambia lo vendido ni la ganancia.</p>
+            </header>
+            <ul class="divide-y divide-zinc-100 text-sm">
+                @foreach ($report->transfers as $transfer)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <span class="text-zinc-600">
+                            <span class="tabular-nums">{{ $transfer->date->format('d/m/Y') }}</span>@if ($transfer->note) · {{ $transfer->note }}@endif
+                        </span>
+                        <span class="flex items-center gap-2">
+                            <span class="font-medium whitespace-nowrap tabular-nums">{{ money($transfer->amount) }}</span>
+                            <form method="POST" action="{{ route('pos.transfers.destroy', $transfer) }}" onsubmit="return confirm('¿Eliminar este pase? La plata vuelve a figurar en efectivo.')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="icon-btn hover:bg-rose-50 hover:text-rose-600" title="Eliminar"><x-icon name="trash" class="size-4" /></button>
+                            </form>
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- Pedidos de la tienda online cobrados en el período --}}
     @if ($report->webOrders->isNotEmpty())
         <section class="card mt-6 overflow-hidden">
@@ -234,12 +268,12 @@
         </section>
     @endif
 
-    {{-- Pagos a proveedores marcados como "Sale de la caja" --}}
+    {{-- Pagos a proveedores marcados como "Restar de la Caja" --}}
     @if ($report->supplierPayments->isNotEmpty())
         <section class="card mt-6 overflow-hidden">
             <header class="card-header">
-                <h2 class="font-medium">Pagos a proveedores que salieron de la caja</h2>
-                <p class="text-sm text-zinc-500">Bajan el efectivo, pero no la ganancia: la mercadería se descuenta como costo cuando la vendés.</p>
+                <h2 class="font-medium">Compras pagadas a proveedores</h2>
+                <p class="text-sm text-zinc-500">Se restan de la caja, pero no la ganancia: la mercadería se descuenta como costo cuando la vendés.</p>
             </header>
             <ul class="divide-y divide-zinc-100 text-sm">
                 @foreach ($report->supplierPayments as $payment)
@@ -247,6 +281,7 @@
                         <span class="text-zinc-600">
                             <span class="tabular-nums">{{ $payment->date->format('d/m/Y') }}</span> ·
                             <a href="{{ route('erp.suppliers.show', $payment->supplier) }}" class="font-medium text-zinc-900 hover:text-indigo-600">{{ $payment->supplier->name }}</a>
+                            · {{ $payment->method->label() }}
                         </span>
                         <span class="font-medium whitespace-nowrap tabular-nums">{{ money($payment->amount) }}</span>
                     </li>

@@ -32,6 +32,7 @@ use App\Http\Controllers\Erp\SupplierPaymentController;
 use App\Http\Controllers\Erp\VisitController;
 use App\Http\Controllers\Erp\WithdrawalController;
 use App\Http\Controllers\Pos\CashController;
+use App\Http\Controllers\Pos\CashTransferController;
 use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\SaleController;
@@ -219,4 +220,8 @@ Route::prefix('pos')->name('pos.')->middleware('auth')->group(function () {
         ->except(['index', 'show'])
         ->parameters(['gastos' => 'expense'])
         ->names('expenses');
+    Route::resource('caja/pases', CashTransferController::class)
+        ->only(['create', 'store', 'destroy'])
+        ->parameters(['pases' => 'transfer'])
+        ->names('transfers');
 });

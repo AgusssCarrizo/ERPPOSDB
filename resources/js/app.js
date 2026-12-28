@@ -188,7 +188,7 @@ Alpine.data('purchaseForm', ({ products, items, taxAmount, paidNow, paymentMetho
     items: items.map((item) => ({ ...item, key: purchaseItemKey++ })),
     taxAmount,
     paidNow,
-    paymentMethod, // con efectivo se puede marcar "Sale de la caja"
+    paymentMethod,
     errors, // errores de validación de Laravel, ej. { 'items.0.product_id': ['…'] }
 
     addItem() {
