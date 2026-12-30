@@ -79,6 +79,28 @@ class StoreVisitsTest extends TestCase
         $this->get(route('erp.visits.index'))->assertOk()->assertSee('Instagram')->assertSee('Diciembre 2026');
     }
 
+    public function test_a_whatsapp_inquiry_is_counted_apart_from_orders(): void
+    {
+        $product = Product::factory()->create(['name' => 'Frasco Luminarc', 'is_published' => true, 'is_active' => true]);
+        $hidden = Product::factory()->create(['is_published' => false]);
+        $visit = StoreVisit::create(['date' => today(), 'source' => VisitSource::Instagram]);
+
+        $this->withCredentials()->withCookie(VisitTracker::COOKIE, (string) $visit->id);
+        // Varios toques de la misma persona son una sola consulta; el botón del pie no dice producto.
+        foreach ([$product->id, $product->id, $hidden->id, null] as $productId) {
+            $this->postJson(route('shop.visits.whatsapp'), ['product_id' => $productId])->assertNoContent();
+        }
+
+        $report = new VisitReport('2026-12-23', '2026-12-23');
+        $this->assertSame([1, 0, 1, 0], [$report->visits(), $report->carts(), $report->inquiries(), $report->orders()]);
+        $this->assertSame([[$product->id, 1]], $report->topInquiries()->map(fn ($row) => [$row->product_id, (int) $row->inquiries])->all());
+        $this->get(route('erp.visits.index'))->assertSee('Consultas WhatsApp')->assertSee('Frasco Luminarc')->assertSee('1 · 100,0%');
+
+        // Si después se borra el producto, la pantalla sigue andando.
+        $product->delete();
+        $this->get(route('erp.visits.index'))->assertOk()->assertSee('Frasco Luminarc');
+    }
+
     public function test_browsing_a_lot_does_not_use_up_the_order_limit(): void
     {
         $product = Product::factory()->create(['is_published' => true, 'is_active' => true, 'stock' => 5]);

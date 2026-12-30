@@ -27,8 +27,9 @@
         @endforeach
     </nav>
 
-    <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div class="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <x-stat-card label="Visitas" :value="number_format($report->visits(), 0, ',', '.')" icon="eye" tone="indigo" />
+        <x-stat-card label="Consultas WhatsApp" :value="$report->inquiries().' · '.$percentage($report->rate($report->inquiries()))" icon="chat" tone="rose" />
         <x-stat-card label="Agregaron al carrito" :value="$report->carts().' · '.$percentage($report->rate($report->carts()))" icon="shopping-bag" tone="amber" />
         <x-stat-card label="Hicieron un pedido" :value="$report->orders().' · '.$percentage($report->rate($report->orders()))" icon="check" tone="emerald" />
     </div>
@@ -43,7 +44,7 @@
                             <span class="text-zinc-600">{{ $source['label'] }}</span>
                             <span class="whitespace-nowrap tabular-nums">
                                 <span class="font-medium">{{ $source['visits'] }}</span>
-                                <span class="text-zinc-500">· {{ $source['orders'] }} {{ $source['orders'] === 1 ? 'pedido' : 'pedidos' }}</span>
+                                <span class="text-zinc-500">· {{ $source['inquiries'] }} {{ $source['inquiries'] === 1 ? 'consulta' : 'consultas' }} · {{ $source['orders'] }} {{ $source['orders'] === 1 ? 'pedido' : 'pedidos' }}</span>
                             </span>
                         </div>
                         <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-100">
@@ -62,6 +63,20 @@
         </section>
 
         <section class="card overflow-hidden">
+            <header class="card-header"><h2 class="font-medium">Por qué producto consultaron</h2></header>
+            <ol class="divide-y divide-zinc-100 text-sm">
+                @forelse ($report->topInquiries() as $row)
+                    <li class="flex items-center justify-between gap-4 px-5 py-3">
+                        <a href="{{ route('erp.products.show', $row->product) }}" class="min-w-0 hover:text-indigo-600">{{ $row->product->shop_name }}</a>
+                        <span class="font-medium tabular-nums">{{ $row->inquiries }}</span>
+                    </li>
+                @empty
+                    <li class="px-5 py-5 text-zinc-500">Todavía nadie tocó "Consultar por WhatsApp" en un producto en este período.</li>
+                @endforelse
+            </ol>
+        </section>
+
+        <section class="card overflow-hidden lg:col-span-2">
             <header class="card-header"><h2 class="font-medium">Productos más mirados</h2></header>
             <ol class="divide-y divide-zinc-100 text-sm">
                 @forelse ($report->topProducts() as $row)

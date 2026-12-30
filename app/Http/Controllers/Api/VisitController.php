@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProductInquiry;
 use App\Models\ProductView;
 use App\Services\VisitReport;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,8 @@ class VisitController extends Controller
                 'visits' => $report->visits(),
                 'carts' => $report->carts(),
                 'carts_rate' => $report->rate($report->carts()),
+                'inquiries' => $report->inquiries(),
+                'inquiries_rate' => $report->rate($report->inquiries()),
                 'orders' => $report->orders(),
                 'orders_rate' => $report->rate($report->orders()),
             ],
@@ -47,6 +50,12 @@ class VisitController extends Controller
                 'views' => (int) $row->views,
                 'has_photo' => $row->product->image_path !== null,
                 'is_published' => $row->product->is_published,
+                'stock' => $row->product->stock,
+            ]),
+            'top_inquiries' => $report->topInquiries()->map(fn (ProductInquiry $row) => [
+                'product_id' => $row->product_id,
+                'product' => $row->product->shop_name,
+                'inquiries' => (int) $row->inquiries,
                 'stock' => $row->product->stock,
             ]),
             'by_month' => array_map(
