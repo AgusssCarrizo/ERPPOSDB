@@ -44,7 +44,7 @@ class PurchaseController extends Controller
     {
         return view('erp.purchases.create', [
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
-            'products' => Product::orderBy('name')->get(['id', 'name', 'sku', 'cost_price', 'stock']),
+            'products' => Product::with('colors')->orderBy('name')->get(['id', 'name', 'sku', 'cost_price', 'stock']),
             'methods' => PaymentMethod::cases(),
             'selectedSupplier' => $request->integer('supplier') ?: null,
         ]);

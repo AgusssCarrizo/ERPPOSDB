@@ -64,8 +64,8 @@ class OrderPaymentTest extends TestCase
         $this->assertEquals(800, $report->grossProfit);
         $this->assertSame(0, $report->salesCount);
         $this->assertEquals(
-            ['label' => 'Transferencia', 'in' => 2420, 'out' => 0, 'balance' => 2420],
-            collect($report->byMethod())->firstWhere('label', 'Transferencia'),
+            ['label' => 'Mercado Pago y transferencias', 'in' => 2420, 'out' => 0, 'balance' => 2420],
+            collect($report->byMethod())->firstWhere('label', 'Mercado Pago y transferencias'),
         );
         $this->assertEquals(0, (new CashReport('2026-12-23', '2026-12-23'))->sold);
 

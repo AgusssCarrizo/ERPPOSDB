@@ -21,7 +21,7 @@ class Purchasing
      *  - si se pagó algo en el momento, lo descuenta de la deuda con el proveedor.
      *
      * @param  array{supplier_id: int, date: string, invoice_number?: ?string, tax_amount?: float|string|null, notes?: ?string}  $data
-     * @param  list<array{product_id: int, quantity: int, unit_cost: float|string}>  $items
+     * @param  list<array{product_id: int, color_id?: int|string|null, quantity: int, unit_cost: float|string}>  $items
      * @param  array{amount: float|string, method: PaymentMethod, from_register?: bool}|null  $payment
      */
     public function register(array $data, array $items, ?array $payment = null): Purchase
@@ -42,11 +42,13 @@ class Purchasing
 
             foreach ($items as $item) {
                 $product = Product::findOrFail($item['product_id']);
+                $color = $product->colors->find($item['color_id'] ?? null);
                 $previousCost = (float) $product->cost_price;
                 $unitCost = round((float) $item['unit_cost'], 2);
 
                 $purchase->items()->create([
                     'product_id' => $product->id,
+                    'color_name' => $color?->name,
                     'quantity' => $item['quantity'],
                     'unit_cost' => $unitCost,
                     'previous_cost' => $previousCost,
@@ -56,6 +58,7 @@ class Purchasing
                 ]);
 
                 $this->inventory->record($product, StockMovementType::Purchase, (int) $item['quantity'], [
+                    'color' => $color,
                     'unit_cost' => $unitCost,
                     'reference' => $purchase,
                     'note' => trim('Compra '.$purchase->number.' '.($purchase->invoice_number ? "· Fact. {$purchase->invoice_number}" : '')),
@@ -70,7 +73,7 @@ class Purchasing
                     'date' => $purchase->date,
                     'amount' => $payment['amount'],
                     'method' => $payment['method'],
-                    'from_register' => $this->leavesRegister($payment['method'], $payment['from_register'] ?? false),
+                    'from_register' => $payment['from_register'] ?? false,
                     'note' => "Pago con la compra {$purchase->number}",
                 ]);
             }
@@ -80,21 +83,13 @@ class Purchasing
     }
 
     /**
-     * Pago a cuenta de la deuda con un proveedor. $fromRegister: la plata salió de la caja del local.
+     * Pago a cuenta de la deuda con un proveedor. $fromRegister: se resta de la Caja del período, con cualquier medio de pago.
      */
     public function pay(Supplier $supplier, float $amount, PaymentMethod $method, string $date, ?string $note = null, bool $fromRegister = false): void
     {
         $supplier->payments()->create([
             ...compact('amount', 'method', 'date', 'note'),
-            'from_register' => $this->leavesRegister($method, $fromRegister),
+            'from_register' => $fromRegister,
         ]);
-    }
-
-    /**
-     * De la caja solo puede salir efectivo, aunque la casilla haya quedado marcada.
-     */
-    private function leavesRegister(PaymentMethod $method, bool $checked): bool
-    {
-        return $checked && $method === PaymentMethod::Cash;
     }
 }

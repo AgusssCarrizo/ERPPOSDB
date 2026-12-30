@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\Inventory;
+use App\Services\Ordering;
 use App\Services\ProductPhotoLoader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class ProductColorTest extends TestCase
@@ -90,7 +93,7 @@ class ProductColorTest extends TestCase
         $this->assertStringContainsString('2 × Sábana King 1200 hilos (Camel)', $order->whatsappMessage());
     }
 
-    public function test_all_colors_share_the_product_stock(): void
+    public function test_colors_share_the_stock_until_it_is_counted_by_color(): void
     {
         $product = $this->sheets(stock: 3);
         [$camel, $white] = $product->colors;
@@ -107,6 +110,98 @@ class ProductColorTest extends TestCase
 
         $this->delete(route('shop.cart.destroy', $product), ['color_id' => $camel->id]);
         $this->assertSame([], session('cart'));
+    }
+
+    public function test_counting_by_color_splits_the_stock_and_corrects_the_total(): void
+    {
+        $product = $this->sheets(stock: 6);
+        [$camel, $white] = $product->colors;
+
+        $this->put(route('erp.products.colors.stock', $product), ['stock' => [$camel->id => 4]])->assertSessionHasErrorsIn('colorStock', "stock.{$white->id}");
+        $this->put(route('erp.products.colors.stock', $product), ['stock' => [$camel->id => 4, $white->id => 1]])->assertSessionHasNoErrors();
+
+        $this->assertSame([5, 4, 1], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+        $movement = $product->stockMovements()->latest('id')->first();
+        $this->assertSame([-1, 'Por color: Camel 4, Blanco 1'], [$movement->quantity, $movement->note]);
+        $this->get(route('erp.products.show', $product))->assertOk()->assertSee('4 en stock');
+    }
+
+    public function test_the_store_sells_each_color_up_to_its_stock(): void
+    {
+        $product = $this->sheets(stock: 3);
+        [$camel, $white] = $product->colors;
+        app(Inventory::class)->countColors($product, [$camel->id => 0, $white->id => 3]);
+
+        $this->get(route('shop.products.show', $product))->assertOk()->assertSee('<s>Camel</s>', false)->assertDontSee('<s>Blanco</s>', false);
+        $this->postJson(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $camel->id])
+            ->assertUnprocessable()->assertJson(['message' => 'No quedan unidades de Sábana King 1200 hilos (Camel).']);
+        $this->postJson(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $white->id, 'quantity' => 5])->assertJson(['count' => 3]);
+    }
+
+    public function test_confirming_an_order_takes_the_color_out_and_cancelling_returns_it(): void
+    {
+        $product = $this->sheets(stock: 5);
+        [$camel, $white] = $product->colors;
+        app(Inventory::class)->countColors($product, [$camel->id => 3, $white->id => 2]);
+
+        $this->post(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $camel->id, 'quantity' => 2]);
+        $this->post(route('shop.orders.store'), ['customer_name' => 'Ana', 'customer_phone' => '2302 123456']);
+        $order = Order::sole();
+        $this->get(route('erp.orders.show', $order))->assertOk();
+
+        app(Ordering::class)->confirm($order);
+        $this->assertSame([3, 1, 2], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+
+        app(Ordering::class)->cancel($order->fresh());
+        $this->assertSame([5, 3, 2], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+    }
+
+    public function test_an_order_is_not_confirmed_without_stock_of_its_color(): void
+    {
+        $product = $this->sheets(stock: 5);
+        [$camel, $white] = $product->colors;
+
+        $this->post(route('shop.cart.store'), ['product_id' => $product->id, 'color_id' => $camel->id, 'quantity' => 2]);
+        $this->post(route('shop.orders.store'), ['customer_name' => 'Ana', 'customer_phone' => '2302 123456']);
+        app(Inventory::class)->countColors($product, [$camel->id => 1, $white->id => 4]);
+
+        $this->assertThrows(fn () => app(Ordering::class)->confirm(Order::sole()), ValidationException::class);
+        $this->assertSame([5, 1, 4], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+    }
+
+    public function test_deleting_a_color_leaves_its_units_unassigned(): void
+    {
+        $product = $this->sheets(stock: 5);
+        [$camel, $white] = $product->colors;
+        app(Inventory::class)->countColors($product, [$camel->id => 3, $white->id => 2]);
+
+        $this->delete(route('erp.products.colors.destroy', [$product, $camel]));
+
+        $product = $product->fresh();
+        $this->assertSame([5, 3, 5], [$product->stock, $product->unassignedStock(), $product->availableStock($white)]);
+    }
+
+    public function test_adjustments_are_made_on_one_color(): void
+    {
+        $product = $this->sheets(stock: 5);
+        [$camel, $white] = $product->colors;
+        $adjust = fn (array $data) => $this->post(route('erp.inventory.store'), [
+            'product_id' => $product->id, 'mode' => 'remove', 'quantity' => 2, 'reason' => 'breakage', ...$data,
+        ]);
+
+        // Sin contar por color no se sabe cuántas hay de cada uno.
+        $adjust(['color_id' => $camel->id])->assertSessionHasErrors('color_id');
+        app(Inventory::class)->countColors($product, [$camel->id => 3, $white->id => 2]);
+
+        $adjust([])->assertSessionHasErrors('color_id');
+        $adjust(['color_id' => $camel->id, 'quantity' => 4])->assertSessionHasErrors('quantity');
+        $adjust(['color_id' => $camel->id])->assertSessionHasNoErrors();
+        $adjust(['color_id' => $white->id, 'mode' => 'count', 'quantity' => 6])->assertSessionHasNoErrors();
+
+        $this->assertSame([7, 1, 6], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
+        $this->assertSame('Blanco', $product->stockMovements()->latest('id')->first()->color_name);
+        $this->get(route('erp.inventory.create', ['product' => $product->id]))->assertOk();
+        $this->get(route('erp.inventory.index'))->assertOk()->assertSee('Blanco');
     }
 
     public function test_the_king_sheets_are_loaded_once(): void

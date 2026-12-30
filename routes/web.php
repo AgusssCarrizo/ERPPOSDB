@@ -16,6 +16,7 @@ use App\Http\Controllers\Erp\OrderPaymentController;
 use App\Http\Controllers\Erp\OrderStatusController;
 use App\Http\Controllers\Erp\PartnerController;
 use App\Http\Controllers\Erp\ProductColorController;
+use App\Http\Controllers\Erp\ProductColorStockController;
 use App\Http\Controllers\Erp\ProductController;
 use App\Http\Controllers\Erp\ProductExportController;
 use App\Http\Controllers\Erp\ProductFeaturedController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\Erp\SupplierPaymentController;
 use App\Http\Controllers\Erp\VisitController;
 use App\Http\Controllers\Erp\WithdrawalController;
 use App\Http\Controllers\Pos\CashController;
+use App\Http\Controllers\Pos\CashTransferController;
 use App\Http\Controllers\Pos\ExpenseController;
 use App\Http\Controllers\Pos\PosController;
 use App\Http\Controllers\Pos\SaleController;
@@ -57,6 +59,7 @@ Route::domain(config('app.shop_domain'))->name('shop.')->group(function () {
     Route::get('categoria/{category:slug}', Shop\CategoryController::class)->name('categories.show');
 
     Route::get('{section}', Shop\SectionController::class)->whereIn('section', StoreSection::cases())->name('sections.show');
+    Route::get('novedades', Shop\NewArrivalController::class)->name('new-arrivals');
     Route::get('nosotros', Shop\AboutController::class)->name('about');
     Route::get('preguntas-frecuentes', Shop\FaqController::class)->name('faq');
 
@@ -95,7 +98,7 @@ if (config('app.shop_domain')) {
     // En la dirección de Render: "/" entra al ERP y los links de la tienda pasan a su dominio.
     Route::redirect('/', '/erp');
     Route::get('{path}', LegacyShopRedirectController::class)
-        ->where('path', 'productos|blanqueria|bazar|carrito|nosotros|preguntas-frecuentes|(producto|categoria|pedido)/[^/]+')
+        ->where('path', 'productos|blanqueria|bazar|novedades|carrito|nosotros|preguntas-frecuentes|(producto|categoria|pedido)/[^/]+')
         ->name('shop.moved');
 }
 
@@ -141,6 +144,7 @@ Route::prefix('erp')->name('erp.')->middleware('auth')->group(function () {
     // scopeBindings: el color o la foto tienen que ser de ese producto.
     Route::scopeBindings()->group(function () {
         Route::post('productos/{product}/colores', [ProductColorController::class, 'store'])->name('products.colors.store');
+        Route::put('productos/{product}/colores/stock', ProductColorStockController::class)->name('products.colors.stock');
         Route::delete('productos/{product}/colores/{color}', [ProductColorController::class, 'destroy'])->name('products.colors.destroy');
         Route::post('productos/{product}/fotos', [ProductPhotoController::class, 'store'])->name('products.photos.store');
         Route::delete('productos/{product}/fotos/{photo}', [ProductPhotoController::class, 'destroy'])->name('products.photos.destroy');
@@ -224,4 +228,8 @@ Route::prefix('pos')->name('pos.')->middleware('auth')->group(function () {
         ->except(['index', 'show'])
         ->parameters(['gastos' => 'expense'])
         ->names('expenses');
+    Route::resource('caja/pases', CashTransferController::class)
+        ->only(['create', 'store', 'destroy'])
+        ->parameters(['pases' => 'transfer'])
+        ->names('transfers');
 });

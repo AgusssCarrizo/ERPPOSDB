@@ -32,9 +32,10 @@ class SaleRequest extends FormRequest
         return [
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => [
-                'required', 'distinct',
+                'required',
                 Rule::exists('products', 'id')->whereNull('deleted_at')->where('is_active', true),
             ],
+            'items.*.color_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'customer_id' => [Rule::requiredIf($onAccount), 'nullable', 'integer', Rule::exists('customers', 'id')],
@@ -50,7 +51,7 @@ class SaleRequest extends FormRequest
     }
 
     /**
-     * Controles que dependen de la base: que haya stock, que el "paga con" alcance y que el encargo
+     * Controles que dependen de la base: que haya stock (del color elegido, si tiene), que el "paga con" alcance y que el encargo
      * sea de ese cliente, siga pendiente y su producto esté en la venta.
      */
     public function after(): array
@@ -62,18 +63,37 @@ class SaleRequest extends FormRequest
                 }
 
                 $items = $this->input('items');
-                $products = Product::query()->findMany(array_column($items, 'product_id'))->keyBy('id');
+                $products = Product::query()->with('colors')->findMany(array_column($items, 'product_id'))->keyBy('id');
+
+                $taken = [];   // [producto => [color => unidades]] de los renglones ya revisados
 
                 foreach ($items as $index => $item) {
                     $product = $products[$item['product_id']];
+                    $color = $product->colors->find($item['color_id'] ?? null);
 
-                    if ($product->stock < (int) $item['quantity']) {
+                    if ($color === null && $product->colors->isNotEmpty()) {
+                        $validator->errors()->add("items.{$index}.product_id", "{$product->name}: elegí el color.");
+
+                        continue;
+                    }
+
+                    if (isset($taken[$product->id][(int) $color?->id])) {
+                        $validator->errors()->add("items.{$index}.product_id", 'Hay un producto repetido.');
+
+                        continue;
+                    }
+
+                    $available = $product->availableStock($color, $taken[$product->id] ?? []);
+                    $taken[$product->id][(int) $color?->id] = (int) $item['quantity'];
+                    $name = $product->name.($color ? " ({$color->name})" : '');
+
+                    if ($available < (int) $item['quantity']) {
                         $validator->errors()->add(
                             "items.{$index}.quantity",
-                            match (true) {
-                                $product->stock <= 0 => "{$product->name}: no hay stock.",
-                                $product->stock === 1 => "{$product->name}: queda 1 en stock.",
-                                default => "{$product->name}: quedan {$product->stock} en stock.",
+                            match ($available) {
+                                0 => "{$name}: no hay stock.",
+                                1 => "{$name}: queda 1 en stock.",
+                                default => "{$name}: quedan {$available} en stock.",
                             },
                         );
                     }
@@ -127,7 +147,6 @@ class SaleRequest extends FormRequest
         return [
             'items.required' => 'Agregá al menos un producto.',
             'items.min' => 'Agregá al menos un producto.',
-            'items.*.product_id.distinct' => 'Hay un producto repetido.',
             'items.*.product_id.exists' => 'Uno de los productos ya no está disponible para vender.',
             'items.*.quantity.min' => 'La cantidad tiene que ser al menos 1.',
             'items.*.quantity.integer' => 'La cantidad tiene que ser un número entero.',

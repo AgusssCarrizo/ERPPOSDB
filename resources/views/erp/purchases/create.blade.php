@@ -14,8 +14,8 @@
     @else
         <form method="POST" action="{{ route('erp.purchases.store') }}"
               x-data="purchaseForm({
-                  products: @js($products->mapWithKeys(fn ($p) => [$p->id => ['cost' => (float) $p->cost_price, 'stock' => $p->stock]])),
-                  items: @js(array_values(old('items', [['product_id' => '', 'quantity' => 1, 'unit_cost' => '']]))),
+                  products: @js($products->mapWithKeys(fn ($p) => [$p->id => ['cost' => (float) $p->cost_price, 'stock' => $p->stock, 'colors' => $p->colors->map->only(['id', 'name'])]])),
+                  items: @js(array_values(old('items', [['product_id' => '', 'color_id' => '', 'quantity' => 1, 'unit_cost' => '']]))),
                   taxAmount: @js(old('tax_amount', '')),
                   paidNow: @js(old('paid_now', '')),
                   paymentMethod: @js(old('payment_method', 'cash')),
@@ -78,6 +78,14 @@
                                                 <option value="{{ $product->id }}">{{ $product->name }} · {{ $product->sku }}</option>
                                             @endforeach
                                         </select>
+                                        <template x-if="products[item.product_id]?.colors.length">
+                                            <select :name="`items[${index}][color_id]`" x-model="item.color_id" class="form-input mt-2" aria-label="Color" required>
+                                                <option value="">¿Qué color llegó? (una línea por color)</option>
+                                                <template x-for="color in products[item.product_id].colors" :key="color.id">
+                                                    <option :value="color.id" x-text="color.name" :selected="String(color.id) === String(item.color_id)"></option>
+                                                </template>
+                                            </select>
+                                        </template>
                                         <p class="mt-1 text-xs text-zinc-500" x-show="item.product_id" x-cloak>
                                             Stock actual: <span x-text="products[item.product_id]?.stock"></span>
                                             · Último costo: <span x-text="money(products[item.product_id]?.cost)"></span>
@@ -156,10 +164,10 @@
                                     @endforeach
                                 </select>
                             </x-form.field>
-                            {{-- Solo el efectivo puede salir de la caja --}}
-                            <label class="flex items-center gap-2 text-sm text-zinc-700" x-show="paidNow > 0 && paymentMethod === 'cash'">
-                                <input type="checkbox" name="from_register" value="1" @checked(old('from_register')) class="size-4 rounded border-zinc-300 accent-indigo-600">
-                                Sale de la caja del local
+                            {{-- Viene marcada: se saca solo si se pagó con plata que no es del negocio --}}
+                            <label class="flex items-center gap-2 text-sm text-zinc-700" x-show="paidNow > 0">
+                                <input type="checkbox" name="from_register" value="1" @checked(old() ? old('from_register') : true) class="size-4 rounded border-zinc-300 accent-indigo-600">
+                                Restar de la Caja
                             </label>
                             <div class="flex justify-between text-sm">
                                 <span class="text-zinc-500">Queda debiendo</span>

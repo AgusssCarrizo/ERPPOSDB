@@ -53,6 +53,17 @@ class Product extends Model
     public const FINAL_PRICE_SQL = '(sale_price * (1 + tax_rate / 100.0))';
 
     /**
+     * Cuántos días es "novedad" un producto desde que se publicó en la tienda.
+     */
+    public const NEW_ARRIVAL_DAYS = 30;
+
+    /**
+     * Las novedades empiezan a contarse este día. Lo anterior se cargó todo junto al abrir la tienda:
+     * sin este límite, el primer mes casi todo el catálogo sería "novedad".
+     */
+    private const NEW_ARRIVALS_SINCE = '2026-12-28';
+
+    /**
      * Abreviaturas de depósito que se escriben completas en la tienda: "C/VASO" -> "con vaso".
      */
     private const SHOP_ABBREVIATIONS = [
@@ -72,6 +83,7 @@ class Product extends Model
             'min_stock' => 'integer',
             'is_active' => 'boolean',
             'is_published' => 'boolean',
+            'published_at' => 'datetime',
             'is_featured' => 'boolean',
         ];
     }
@@ -82,6 +94,14 @@ class Product extends Model
      */
     protected static function booted(): void
     {
+        // Fecha de publicación (para Novedades). Solo la primera vez: ocultar un producto viejo
+        // y volver a mostrarlo no lo hace nuevo.
+        static::saving(function (Product $product) {
+            if ($product->is_published && $product->published_at === null) {
+                $product->published_at = now();
+            }
+        });
+
         static::created(function (Product $product) {
             if ($product->stock !== 0) {
                 $product->stockMovements()->create([
@@ -105,6 +125,35 @@ class Product extends Model
     public function colors(): HasMany
     {
         return $this->hasMany(ProductColor::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Unidades que todavía no se sabe de qué color son: las que ya estaban antes de contar por color.
+     */
+    public function unassignedStock(): int
+    {
+        return max(0, $this->stock - (int) $this->colors->sum('stock'));
+    }
+
+    /**
+     * Cuántas se pueden vender de un color: las suyas más las que están sin repartir.
+     * $taken son las unidades de otros colores en la misma venta o carrito ([id del color => cantidad]):
+     * si alguno lleva más de las que tiene, ya usó parte de las que están sin repartir.
+     * Sin colores (o sin color elegido) es el stock que no es de ningún color.
+     *
+     * @param  array<int, int>  $taken
+     */
+    public function availableStock(?ProductColor $color = null, array $taken = []): int
+    {
+        $unassigned = $this->unassignedStock();
+
+        foreach ($taken as $colorId => $quantity) {
+            if ($colorId !== $color?->id) {
+                $unassigned -= max(0, $quantity - (int) $this->colors->find($colorId)?->stock);
+            }
+        }
+
+        return max(0, (int) $this->colors->find($color?->id)?->stock + $unassigned);
     }
 
     /**
@@ -162,6 +211,15 @@ class Product extends Model
     protected function availableInStore(Builder $query): void
     {
         $query->publishedInStore()->where('stock', '>', 0);
+    }
+
+    /**
+     * Novedades: publicado hace poco. Con el tiempo sale solo, no hay que sacarlo a mano.
+     */
+    #[Scope]
+    protected function newArrivals(Builder $query): void
+    {
+        $query->where('published_at', '>=', now()->subDays(self::NEW_ARRIVAL_DAYS)->max(self::NEW_ARRIVALS_SINCE));
     }
 
     /**

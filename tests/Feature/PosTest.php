@@ -6,6 +6,7 @@ use App\Enums\SalePaymentMethod;
 use App\Enums\StockMovementType;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Services\Inventory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -113,6 +114,43 @@ class PosTest extends TestCase
         )->assertUnprocessable()->assertJsonValidationErrors(['items.0.quantity' => 'Mate de cerámica: queda 1 en stock.']);
 
         $this->assertSame(1, $product->fresh()->stock);
+    }
+
+    public function test_the_color_is_chosen_and_taken_out_of_its_stock(): void
+    {
+        $product = $this->product(['stock' => 5]);
+        $camel = $product->colors()->create(['name' => 'Camel', 'hex' => '#c49e74', 'position' => 0]);
+        $white = $product->colors()->create(['name' => 'Blanco', 'hex' => '#ffffff', 'position' => 1]);
+        app(Inventory::class)->countColors($product, [$camel->id => 3, $white->id => 2]);
+        $line = fn (?int $color, int $quantity) => ['product_id' => $product->id, 'color_id' => $color, 'quantity' => $quantity];
+        $cash = fn (int $units) => [['method' => 'cash', 'amount' => 1210 * $units]];
+
+        $this->sell([$line(null, 1)], $cash(1))->assertJsonValidationErrors(['items.0.product_id' => 'elegí el color']);
+        $this->sell([$line($white->id, 3)], $cash(3))->assertJsonValidationErrors(['items.0.quantity' => '(Blanco): quedan 2 en stock.']);
+        $this->sell([$line($white->id, 1), $line($white->id, 1)], $cash(2))->assertJsonValidationErrors(['items.1.product_id' => 'repetido']);
+
+        $this->sell([$line($camel->id, 1), $line($white->id, 2)], $cash(3))
+            ->assertCreated()->assertJson(['stocks' => [$product->id => 2], 'color_stocks' => [$camel->id => 2, $white->id => 0]]);
+
+        $sale = Sale::sole();
+        $this->assertSame(['Camel', 'Blanco'], $sale->items->pluck('color_name')->all());
+        $this->get(route('pos.sales.show', $sale))->assertOk()->assertSee('(Blanco)');
+        $this->get(route('pos.sales.ticket', $sale))->assertOk()->assertSee('(Camel)');
+    }
+
+    public function test_colors_not_counted_yet_share_what_is_left(): void
+    {
+        $product = $this->product(['stock' => 3]);
+        $camel = $product->colors()->create(['name' => 'Camel', 'hex' => '#c49e74', 'position' => 0]);
+        $white = $product->colors()->create(['name' => 'Blanco', 'hex' => '#ffffff', 'position' => 1]);
+        $items = fn (int $whites) => [
+            ['product_id' => $product->id, 'color_id' => $camel->id, 'quantity' => 2],
+            ['product_id' => $product->id, 'color_id' => $white->id, 'quantity' => $whites],
+        ];
+
+        $this->sell($items(2), [['method' => 'cash', 'amount' => 4840]])->assertJsonValidationErrors(['items.1.quantity' => 'queda 1 en stock']);
+        $this->sell($items(1), [['method' => 'cash', 'amount' => 3630]])->assertCreated();
+        $this->assertSame([0, 0, 0], [$product->fresh()->stock, $camel->fresh()->stock, $white->fresh()->stock]);
     }
 
     public function test_inactive_products_cannot_be_sold(): void

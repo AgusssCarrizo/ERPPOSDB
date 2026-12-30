@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\ExpenseCategory;
 use App\Enums\PaymentMethod;
 use App\Enums\SalePaymentMethod;
+use App\Models\CashTransfer;
 use App\Models\Expense;
 use App\Models\Product;
 use App\Models\Sale;
@@ -68,8 +69,9 @@ class CashTest extends TestCase
         $this->assertEquals(350, $report->netProfit());
 
         $this->assertEquals(['label' => 'Efectivo', 'in' => 1420, 'out' => 300, 'balance' => 1120], $this->row($report, 'Efectivo'));
-        $this->assertEquals(['label' => 'Mercado Pago', 'in' => 1000, 'out' => 100, 'balance' => 900], $this->row($report, 'Mercado Pago'));
-        $this->assertEquals(['label' => 'Transferencia', 'in' => 0, 'out' => 50, 'balance' => -50], $this->row($report, 'Transferencia'));
+        // Es la misma cuenta: la transferencia se resta de lo que entró por Mercado Pago, sin renglón propio.
+        $this->assertEquals(['label' => 'Mercado Pago y transferencias', 'in' => 1000, 'out' => 150, 'balance' => 850], $this->row($report, 'Mercado Pago y transferencias'));
+        $this->assertNotContains('Transferencia', array_column($report->byMethod(), 'label'));
     }
 
     public function test_only_counts_what_happened_in_the_period(): void
@@ -87,7 +89,7 @@ class CashTest extends TestCase
         $this->assertEquals(999, $lastMonth->expensesTotal());
     }
 
-    public function test_supplier_payment_from_the_register_takes_cash_but_not_profit(): void
+    public function test_supplier_payment_from_the_register_takes_money_but_not_profit(): void
     {
         $supplier = Supplier::factory()->create();
 
@@ -98,7 +100,7 @@ class CashTest extends TestCase
         $this->post(route('erp.suppliers.payments.store', $supplier), [
             'amount' => 700, 'method' => 'cash', 'date' => '2026-12-17',
         ])->assertSessionHasNoErrors();
-        // Una transferencia nunca sale de la caja, aunque llegue marcada.
+        // Una transferencia también se resta, de Mercado Pago.
         $this->post(route('erp.suppliers.payments.store', $supplier), [
             'amount' => 900, 'method' => 'transfer', 'date' => '2026-12-17', 'from_register' => '1',
         ])->assertSessionHasNoErrors();
@@ -106,6 +108,9 @@ class CashTest extends TestCase
         $report = $this->today();
 
         $this->assertEquals(500, $this->row($report, 'Efectivo')['out']);
+        $this->assertEquals(900, $this->row($report, 'Mercado Pago y transferencias')['out']);
+        $this->assertEquals(1400, $report->purchasesPaid());
+        $this->assertEquals(-1400, $report->moneyLeft());
         $this->assertEquals(0, $report->netProfit());
         $this->get(route('pos.cash.index'))->assertOk()->assertSee($supplier->name);
     }
@@ -153,6 +158,44 @@ class CashTest extends TestCase
         ])->assertSessionHasErrors(['description', 'amount', 'category', 'date']);
 
         $this->assertSame(0, Expense::count());
+    }
+
+    public function test_cash_moved_to_mercado_pago_changes_place_but_not_profit(): void
+    {
+        config(['services.api.token' => 'secreto-de-prueba']);
+        $this->sell([['method' => SalePaymentMethod::Cash, 'amount' => 2420]]);
+        CashTransfer::factory()->create(['date' => '2026-12-16', 'amount' => 999]);   // otro día: no cuenta
+
+        $this->get(route('pos.transfers.create'))->assertOk();
+        $this->post(route('pos.transfers.store'), ['amount' => '1500.50', 'date' => '2026-12-17', 'note' => 'Rapipago'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('pos.cash.index'));
+
+        $report = $this->today();
+        $this->assertEquals(['label' => 'Efectivo', 'in' => 2420, 'out' => 1500.5, 'balance' => 919.5], $this->row($report, 'Efectivo'));
+        $this->assertEquals(['label' => 'Mercado Pago y transferencias', 'in' => 1500.5, 'out' => 0, 'balance' => 1500.5], $this->row($report, 'Mercado Pago y transferencias'));
+        $this->assertEquals(2420, $report->sold);
+        $this->assertEquals(0, $report->expensesTotal());
+        $this->assertEquals(800, $report->netProfit());
+        $this->assertEquals(2420, $report->moneyLeft());
+
+        $this->get(route('pos.cash.index'))->assertOk()->assertSee('Rapipago')->assertSee('$ 1.500,50');
+        $this->withToken('secreto-de-prueba')->getJson('/api/v1/caja?from=2026-12-17&to=2026-12-17')
+            ->assertOk()
+            ->assertJsonCount(1, 'cash_transfers')
+            ->assertJsonPath('cash_transfers.0.amount', 1500.5);
+
+        // Eliminarlo devuelve la plata al efectivo.
+        $this->delete(route('pos.transfers.destroy', $report->transfers->sole()))->assertRedirect(route('pos.cash.index'));
+        $this->assertEquals(2420, $this->row($this->today(), 'Efectivo')['balance']);
+    }
+
+    public function test_rejects_invalid_transfers_to_mercado_pago(): void
+    {
+        $this->post(route('pos.transfers.store'), ['amount' => '0', 'date' => '2026-12-18'])
+            ->assertSessionHasErrors(['amount', 'date']);
+
+        $this->assertSame(0, CashTransfer::count());
     }
 
     public function test_cash_requires_login(): void

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\StoreSetting;
 use App\Services\Cart;
 use Illuminate\Support\Facades\View;
@@ -29,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'store' => StoreSetting::current(),
                 'menuCategories' => Category::inStore()->ordered()->get(['id', 'name', 'slug', 'section']),
+                // El menú muestra "Novedades" solo mientras haya alguna.
+                'hasNewArrivals' => Product::availableInStore()->newArrivals()->exists(),
                 'cartCount' => app(Cart::class)->count(),
             ]);
         });

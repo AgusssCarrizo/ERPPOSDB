@@ -65,7 +65,7 @@
                                         @method('PATCH')
                                         <input type="hidden" name="color_id" value="{{ $color?->id }}">
                                         <label class="sr-only" for="quantity-{{ $product->id }}-{{ $color?->id }}">Cantidad</label>
-                                        <input id="quantity-{{ $product->id }}-{{ $color?->id }}" type="number" name="quantity" min="0" max="{{ $product->stock }}" value="{{ $line['quantity'] }}"
+                                        <input id="quantity-{{ $product->id }}-{{ $color?->id }}" type="number" name="quantity" min="0" max="{{ $product->availableStock($color) }}" value="{{ $line['quantity'] }}"
                                                onchange="this.form.submit()"
                                                class="w-20 rounded-full border border-ink/15 bg-white px-3 py-2 text-center text-sm tabular-nums focus:border-sand focus:outline-none">
                                     </form>

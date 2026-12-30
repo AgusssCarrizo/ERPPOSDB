@@ -97,7 +97,7 @@ class ProfitSharingTest extends TestCase
 
         $this->assertEquals(0, $report->netProfit());
         $this->assertEquals(1500, $rows[PaymentMethod::Cash->label()]);
-        $this->assertEquals(300, $rows[PaymentMethod::Transfer->label()]);
+        $this->assertEquals(300, $rows['Mercado Pago y transferencias']);
         $this->assertEquals(0, collect((new CashReport('2026-12-16', '2026-12-16'))->byMethod())->sum('out'));
 
         $this->get(route('pos.cash.index'))->assertOk()->assertSee('Devolución de deuda')->assertSee('Ganancia repartida');

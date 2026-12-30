@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Erp;
 
 use App\Enums\PaymentMethod;
+use App\Models\Product;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,7 +31,8 @@ class PurchaseRequest extends FormRequest
             'date' => ['required', 'date', 'before_or_equal:today'],
             'invoice_number' => ['nullable', 'string', 'max:50'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.product_id' => ['required', 'distinct', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'items.*.product_id' => ['required', Rule::exists('products', 'id')->whereNull('deleted_at')],
+            'items.*.color_id' => ['nullable', 'integer'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_cost' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'tax_amount' => ['nullable', 'numeric', 'min:0'],
@@ -42,7 +44,8 @@ class PurchaseRequest extends FormRequest
     }
 
     /**
-     * No se puede pagar en el momento más que el total de la compra.
+     * Si el producto tiene colores hay que decir cuál llegó (una línea por color), sin repetir líneas,
+     * y no se puede pagar en el momento más que el total de la compra.
      */
     public function after(): array
     {
@@ -50,6 +53,20 @@ class PurchaseRequest extends FormRequest
             function (Validator $validator) {
                 if ($validator->errors()->isNotEmpty()) {
                     return;
+                }
+
+                $products = Product::query()->with('colors')->findMany(array_column($this->input('items'), 'product_id'))->keyBy('id');
+                $line = fn (array $item): string => $item['product_id'].'-'.($item['color_id'] ?? '');
+                $repeated = array_count_values(array_map($line, $this->input('items')));
+
+                foreach ($this->input('items') as $index => $item) {
+                    $colors = $products[$item['product_id']]->colors;
+
+                    if ($colors->isNotEmpty() && ! $colors->contains((int) ($item['color_id'] ?? 0))) {
+                        $validator->errors()->add("items.{$index}.product_id", 'Elegí el color.');
+                    } elseif ($repeated[$line($item)] > 1) {
+                        $validator->errors()->add("items.{$index}.product_id", 'Este producto está repetido: sumá las cantidades en una sola línea.');
+                    }
                 }
 
                 if ((float) $this->input('paid_now') > $this->total() + 0.001) {
@@ -73,7 +90,6 @@ class PurchaseRequest extends FormRequest
             'items.required' => 'Agregá al menos un producto.',
             'items.min' => 'Agregá al menos un producto.',
             'items.*.product_id.required' => 'Elegí el producto.',
-            'items.*.product_id.distinct' => 'Este producto está repetido: sumá las cantidades en una sola línea.',
             'items.*.product_id.exists' => 'Elegí un producto de la lista.',
             'items.*.quantity.min' => 'La cantidad tiene que ser al menos 1.',
             'items.*.quantity.integer' => 'La cantidad tiene que ser un número entero.',

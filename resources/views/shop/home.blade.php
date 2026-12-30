@@ -100,6 +100,25 @@
         </section>
     @endif
 
+    {{-- Novedades: lo último publicado en la tienda. Se arma sola y, si no hay nada reciente, no aparece --}}
+    @if ($newArrivals->isNotEmpty())
+        <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6 lg:px-8">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="shop-eyebrow">Recién llegados</p>
+                    <h2 class="mt-3 font-display text-4xl italic">Novedades</h2>
+                </div>
+                <a href="{{ route('shop.new-arrivals') }}" class="shop-link shrink-0">Ver todas</a>
+            </div>
+
+            <div class="shop-grid mt-10">
+                @foreach ($newArrivals as $product)
+                    <x-shop.product-card :product="$product" />
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     {{-- Lo más buscado: los productos marcados con ❤ en el ERP --}}
     @if ($featured->isNotEmpty())
         {{-- Franja más clara de lado a lado, como en el diseño --}}

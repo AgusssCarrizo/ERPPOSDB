@@ -13,9 +13,15 @@
 
     <form method="POST" action="{{ route('erp.inventory.store') }}" class="mx-auto max-w-2xl"
           x-data="stockAdjust({
-              products: @js($products->mapWithKeys(fn ($p) => [$p->id => ['stock' => $p->stock]])),
+              products: @js($products->mapWithKeys(fn ($p) => [$p->id => [
+                  'stock' => $p->stock,
+                  'unassigned' => $p->unassignedStock(),
+                  'url' => $p->colors->isEmpty() ? null : route('erp.products.show', $p->id).'#stock-por-color',
+                  'colors' => $p->colors->map->only(['id', 'name', 'stock']),
+              ]])),
               reasons: @js(collect($reasons)->map(fn ($r) => ['value' => $r->value, 'label' => $r->label(), 'direction' => $r->direction()])),
               productId: @js((string) old('product_id', $selected)),
+              colorId: @js((string) old('color_id', '')),
               mode: @js(old('mode', 'remove')),
               quantity: @js(old('quantity', '')),
               reason: @js(old('reason', '')),
@@ -38,6 +44,21 @@
                         @endforeach
                     </select>
                 </x-form.field>
+
+                {{-- Con colores, el ajuste es de uno. Si nunca se contaron, primero va el conteo por color. --}}
+                <template x-if="product?.colors.length && product.unassigned <= 0">
+                    <x-form.field label="Color" for="color_id" required>
+                        <select id="color_id" name="color_id" x-model="colorId" class="form-input" required>
+                            <option value="">Elegí el color…</option>
+                            <template x-for="color in product.colors" :key="color.id">
+                                <option :value="color.id" x-text="`${color.name} · hay ${color.stock}`" :selected="String(color.id) === String(colorId)"></option>
+                            </template>
+                        </select>
+                    </x-form.field>
+                </template>
+                <p x-show="product?.colors.length && product.unassigned > 0" x-cloak class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    Este producto tiene colores. <a :href="product?.url" class="font-medium underline">Cargá primero cuántas hay de cada uno</a> y después vas a poder ajustarlos por separado.
+                </p>
 
                 {{-- Modo: sumar / restar / conteo --}}
                 <div>
