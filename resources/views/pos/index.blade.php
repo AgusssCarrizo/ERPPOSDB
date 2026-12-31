@@ -112,7 +112,7 @@
                             <button type="button" @click="setCustomer(null)" class="icon-btn size-7" title="Quitar cliente"><x-icon name="x" class="size-4" /></button>
                         </div>
                     </template>
-                    <template x-if="!customer">
+                    <template x-if="!customer && !newCustomer">
                         <div class="relative" @click.outside="customerOpen = false">
                             <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400"><x-icon name="users" class="size-4" /></span>
                             <input type="search" x-model="customerQuery" @focus="customerOpen = true" @input="customerOpen = true" @keydown.escape="customerOpen = false"
@@ -128,11 +128,32 @@
                                         <span x-show="option.balance > 0" class="text-xs whitespace-nowrap text-rose-600 tabular-nums" x-text="`debe ${money(option.balance)}`"></span>
                                     </button>
                                 </template>
-                                <button type="button" x-show="customerQuery.trim()" @click="createCustomer" :disabled="creatingCustomer"
+                                <button type="button" x-show="customerQuery.trim()" @click="startCustomer"
                                         class="flex w-full items-center gap-2 px-3 py-2 text-left font-medium text-indigo-600 hover:bg-indigo-50">
-                                    <x-icon name="plus" class="size-4" /> <span x-text="`Crear «${customerQuery.trim()}» (cliente del local)`"></span>
+                                    <x-icon name="plus" class="size-4" /> <span x-text="`Crear «${customerQuery.trim()}»`"></span>
                                 </button>
                                 <p x-show="!customerQuery.trim() && !customerResults.length" class="px-3 py-2 text-zinc-500">Escribí un nombre para crear el primero.</p>
+                            </div>
+                        </div>
+                    </template>
+                    {{-- Alta rápida: lo justo para poder escribirle después --}}
+                    <template x-if="!customer && newCustomer">
+                        <div class="space-y-3" @keydown.enter.prevent="createCustomer" @keydown.escape="newCustomer = null">
+                            <p class="text-sm font-medium">Cliente nuevo</p>
+                            <input type="text" x-model="newCustomer.name" maxlength="255" autocomplete="off" class="form-input text-sm" placeholder="Nombre" aria-label="Nombre">
+                            <input type="tel" x-model="newCustomer.phone" x-init="$nextTick(() => $el.focus())" maxlength="50" autocomplete="off" class="form-input text-sm" placeholder="WhatsApp (opcional)" aria-label="WhatsApp">
+                            <div class="grid grid-cols-2 gap-2" role="group" aria-label="¿De dónde es?">
+                                @foreach (\App\Enums\CustomerOrigin::cases() as $origin)
+                                    <button type="button" @click="newCustomer.origin = '{{ $origin->value }}'" @keydown.enter.stop :aria-pressed="newCustomer.origin === '{{ $origin->value }}'"
+                                            class="flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition"
+                                            :class="newCustomer.origin === '{{ $origin->value }}' ? 'border-indigo-600 bg-indigo-50 text-indigo-700' : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'">
+                                        <x-icon :name="$origin->icon()" class="size-4" /> {{ $origin->label() }}
+                                    </button>
+                                @endforeach
+                            </div>
+                            <div class="flex gap-2">
+                                <button type="button" @click="newCustomer = null" @keydown.enter.stop class="btn-secondary flex-1">Cancelar</button>
+                                <button type="button" @click="createCustomer" @keydown.enter.stop :disabled="creatingCustomer || !newCustomer.name.trim()" class="btn-primary flex-1 disabled:opacity-50">Guardar cliente</button>
                             </div>
                         </div>
                     </template>

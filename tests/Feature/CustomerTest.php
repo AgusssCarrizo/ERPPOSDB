@@ -164,11 +164,14 @@ class CustomerTest extends TestCase
 
     public function test_pos_can_create_a_customer_and_open_with_one_selected(): void
     {
-        $this->postJson(route('erp.customers.store'), ['name' => 'Rosa', 'origin' => 'store'])
-            ->assertCreated()->assertJson(['name' => 'Rosa', 'origin' => 'Local', 'balance' => 0]);
+        $this->postJson(route('erp.customers.store'), ['name' => 'Rosa', 'phone' => '3388 458046', 'origin' => 'social'])
+            ->assertCreated()->assertJson(['name' => 'Rosa', 'origin' => 'Redes sociales', 'detail' => '3388 458046', 'balance' => 0]);
+        // Sin WhatsApp también se puede: es opcional.
+        $this->postJson(route('erp.customers.store'), ['name' => 'Nora', 'phone' => '', 'origin' => 'store'])->assertCreated();
 
-        $this->get(route('pos.index', ['cliente' => Customer::sole()->id]))
-            ->assertOk()->assertViewHas('customerId', Customer::sole()->id);
+        $customer = Customer::firstWhere('name', 'Rosa');
+        $this->get(route('pos.index', ['cliente' => $customer->id]))
+            ->assertOk()->assertViewHas('customerId', $customer->id);
     }
 
     public function test_customer_with_history_cannot_be_deleted(): void
