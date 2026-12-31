@@ -25,7 +25,7 @@ use Illuminate\Support\Collection;
  *  - Plata (byMethod): cobros (del mostrador y de cuentas corrientes) menos gastos, pagos a proveedores
  *    que salieron de la caja, devoluciones a clientes, deudas devueltas y ganancias repartidas a los socios.
  *    El efectivo pasado a Mercado Pago sale de un medio y entra en el otro: el total no cambia.
- *  - Ganancia: ventas sin IVA menos el costo de lo vendido, menos los gastos. Los pagos a
+ *  - Ganancia: ventas (precio final, el IVA no se resta) menos el costo de lo vendido, menos los gastos. Los pagos a
  *    proveedores NO se restan acá, porque esa mercadería ya se descuenta como costo al venderla.
  *    Devolver una deuda o repartir tampoco la baja: es lo que se hace con la ganancia.
  *    Lo que queda en cuenta corriente ya cuenta como ganancia al vender; cuando el cliente lo paga, solo entra la plata.

@@ -30,7 +30,7 @@ class OrderPaymentTest extends TestCase
     }
 
     /**
-     * Pedido de 2 unidades a 1210 (1000 + IVA, costo 600): total 2420, ganancia 800.
+     * Pedido de 2 unidades a 1210 (1000 + IVA, costo 600): total 2420, ganancia 1220.
      */
     private function order(bool $confirmed = true): Order
     {
@@ -61,7 +61,7 @@ class OrderPaymentTest extends TestCase
         $report = new CashReport('2026-12-22', '2026-12-22');
         $this->assertEquals(2420, $report->sold);
         $this->assertEquals(2420, $report->webSold());
-        $this->assertEquals(800, $report->grossProfit);
+        $this->assertEquals(1220, $report->grossProfit);
         $this->assertSame(0, $report->salesCount);
         $this->assertEquals(
             ['label' => 'Mercado Pago y transferencias', 'in' => 2420, 'out' => 0, 'balance' => 2420],
@@ -85,7 +85,7 @@ class OrderPaymentTest extends TestCase
             ->assertJsonPath('summary.web_orders_count', 1)
             ->assertJsonPath('summary.sold', 2420)
             ->assertJsonPath('web_orders.0.number', $order->number)
-            ->assertJsonPath('web_orders.0.profit', 800);
+            ->assertJsonPath('web_orders.0.profit', 1220);
     }
 
     public function test_payment_needs_a_confirmed_order_a_method_and_a_past_date(): void

@@ -29,7 +29,7 @@ class CashTest extends TestCase
     }
 
     /**
-     * Vende 2 unidades a 1210 (1000 + IVA, costo 600): total 2420, ganancia 800.
+     * Vende 2 unidades a 1210 (1000 + IVA, costo 600): total 2420, ganancia 1220.
      */
     private function sell(array $payments): Sale
     {
@@ -64,9 +64,9 @@ class CashTest extends TestCase
         $report = $this->today();
 
         $this->assertEquals(2420, $report->sold);
-        $this->assertEquals(800, $report->grossProfit);
+        $this->assertEquals(1220, $report->grossProfit);
         $this->assertEquals(450, $report->expensesTotal());
-        $this->assertEquals(350, $report->netProfit());
+        $this->assertEquals(770, $report->netProfit());
 
         $this->assertEquals(['label' => 'Efectivo', 'in' => 1420, 'out' => 300, 'balance' => 1120], $this->row($report, 'Efectivo'));
         // Es la misma cuenta: la transferencia se resta de lo que entró por Mercado Pago, sin renglón propio.
@@ -176,7 +176,7 @@ class CashTest extends TestCase
         $this->assertEquals(['label' => 'Mercado Pago y transferencias', 'in' => 1500.5, 'out' => 0, 'balance' => 1500.5], $this->row($report, 'Mercado Pago y transferencias'));
         $this->assertEquals(2420, $report->sold);
         $this->assertEquals(0, $report->expensesTotal());
-        $this->assertEquals(800, $report->netProfit());
+        $this->assertEquals(1220, $report->netProfit());
         $this->assertEquals(2420, $report->moneyLeft());
 
         $this->get(route('pos.cash.index'))->assertOk()->assertSee('Rapipago')->assertSee('$ 1.500,50');
