@@ -392,6 +392,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
     customerId: null,
     customerQuery: '',
     customerOpen: false,
+    newCustomer: null, // alta rápida abierta: { name, phone, origin } o null
     creatingCustomer: false,
     backorder, // encargo que se viene a entregar: { id, customer_id, product_id, quantity } o null
     query: '',
@@ -567,6 +568,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
 
     setCustomer(id) {
         this.customerId = id;
+        this.newCustomer = null;
         this.customerQuery = '';
         this.customerOpen = false;
         this.errors = {};
@@ -574,9 +576,15 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
         if (!this.customer && this.method === 'account') this.method = null;
     },
 
-    // Alta rápida desde el mostrador: solo el nombre; el resto se completa después en Clientes.
+    // Alta rápida desde el mostrador: nombre, WhatsApp y origen; el resto se completa después en Clientes.
+    startCustomer() {
+        this.newCustomer = { name: this.customerQuery.trim(), phone: '', origin: 'store' };
+        this.customerOpen = false;
+    },
+
+    // El WhatsApp es opcional: si el cliente no lo quiere dar, la venta no se traba.
     async createCustomer() {
-        if (this.creatingCustomer) return;
+        if (this.creatingCustomer || !this.newCustomer.name.trim()) return;
         this.creatingCustomer = true;
 
         try {
@@ -587,7 +595,7 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
                     Accept: 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 },
-                body: JSON.stringify({ name: this.customerQuery.trim(), origin: 'store' }),
+                body: JSON.stringify(this.newCustomer),
             });
             const data = await response.json();
 
@@ -776,6 +784,8 @@ Alpine.data('posTerminal', ({ products, methods, storeUrl, customers, customerId
     // Qué falta para poder cobrar (o null si está todo listo).
     get blocker() {
         if (!this.cart.length) return 'Agregá productos';
+        // Si no, la venta saldría sin el cliente que se estaba cargando.
+        if (this.newCustomer) return 'Guardá o cancelá el cliente nuevo';
         if (!(this.total > 0)) return 'El total tiene que ser mayor a cero';
         if (!this.payments.length && !this.onAccount) return 'Elegí cómo paga';
         if (this.payments.some((payment) => !(payment.amount > 0))) return 'Poné cuánto paga';
