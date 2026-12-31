@@ -29,7 +29,7 @@ class CashApiTest extends TestCase
 
     public function test_returns_the_cash_report_of_the_period(): void
     {
-        // 2 × 1210 (1000 + IVA, costo 600): total 2420, ganancia 800.
+        // 2 × 1210 (1000 + IVA, costo 600): total 2420, ganancia 1220.
         $product = Product::factory()->create(['name' => 'Taza', 'cost_price' => 600, 'sale_price' => 1000, 'tax_rate' => 21, 'stock' => 10]);
         app(Selling::class)->register([['product_id' => $product->id, 'quantity' => 2]], [
             ['method' => SalePaymentMethod::Cash, 'amount' => 1420, 'tendered' => 2000],
@@ -47,9 +47,9 @@ class CashApiTest extends TestCase
             ->assertJsonPath('period', ['from' => '2026-12-17', 'to' => '2026-12-17'])
             ->assertJsonPath('summary.sales_count', 1)
             ->assertJsonPath('summary.sold', 2420)
-            ->assertJsonPath('summary.gross_profit', 800)
+            ->assertJsonPath('summary.gross_profit', 1220)
             ->assertJsonPath('summary.expenses', 300)
-            ->assertJsonPath('summary.net_profit', 500)
+            ->assertJsonPath('summary.net_profit', 920)
             ->assertJsonPath('summary.on_account', 0)
             ->assertJsonPath('customer_movements', [])
             ->assertJsonPath('debt_payments', [])

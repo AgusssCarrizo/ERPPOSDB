@@ -27,7 +27,7 @@ class CustomerTest extends TestCase
     }
 
     /**
-     * Vende por el POS una unidad de 1210 (1000 + IVA, costo 600: ganancia 400).
+     * Vende por el POS una unidad de 1210 (1000 + IVA, costo 600: ganancia 610).
      */
     private function sell(array $payments, array $extra = []): TestResponse
     {
@@ -138,7 +138,7 @@ class CustomerTest extends TestCase
         $saleDay = new CashReport('2026-12-24', '2026-12-24');
         $this->assertEquals(1210, $saleDay->sold);
         $this->assertEquals(210, $saleDay->onAccount);
-        $this->assertEquals(400, $saleDay->netProfit());
+        $this->assertEquals(610, $saleDay->netProfit());
         $this->assertEquals(1000, collect($saleDay->byMethod())->firstWhere('label', 'Efectivo')['in']);
 
         $paymentDay = new CashReport('2026-12-26', '2026-12-26');

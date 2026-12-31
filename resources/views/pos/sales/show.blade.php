@@ -89,7 +89,7 @@
             </div>
             <div class="border-t border-zinc-200 p-5 text-sm">
                 <p class="flex justify-between">
-                    <span class="text-zinc-500" title="Lo cobrado sin IVA menos el costo de los productos">Ganancia estimada</span>
+                    <span class="text-zinc-500" title="Lo cobrado menos el costo de los productos">Ganancia estimada</span>
                     <span @class(['font-medium tabular-nums', 'text-emerald-700' => $sale->profit >= 0, 'text-rose-600' => $sale->profit < 0])>{{ money($sale->profit) }}</span>
                 </p>
             </div>

@@ -62,14 +62,12 @@ class Order extends Model
     }
 
     /**
-     * Ganancia bruta: lo cobrado sin IVA menos el costo (los dos se copian al confirmar el pedido).
+     * Ganancia bruta: lo cobrado (precio final, el IVA no se resta) menos el costo, que se copia al confirmar el pedido.
      */
     protected function profit(): Attribute
     {
         return Attribute::get(fn () => round($this->items->sum(function (OrderItem $item) {
-            $netPrice = (float) $item->unit_price / (1 + (float) $item->tax_rate / 100);
-
-            return ($netPrice - (float) $item->unit_cost) * $item->quantity;
+            return ((float) $item->unit_price - (float) $item->unit_cost) * $item->quantity;
         }), 2));
     }
 

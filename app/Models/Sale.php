@@ -73,7 +73,7 @@ class Sale extends Model
     }
 
     /**
-     * Ganancia bruta: lo cobrado sin IVA menos el costo de lo vendido.
+     * Ganancia bruta: lo cobrado (precio final, el IVA no se resta) menos el costo de lo vendido.
      * El descuento se reparte en proporción entre los productos.
      */
     protected function profit(): Attribute
@@ -86,9 +86,7 @@ class Sale extends Model
             $keptRatio = (float) $this->total / (float) $this->subtotal;
 
             return round($this->items->sum(function (SaleItem $item) use ($keptRatio) {
-                $netPrice = (float) $item->unit_price / (1 + (float) $item->tax_rate / 100);
-
-                return ($netPrice * $keptRatio - (float) $item->unit_cost) * $item->quantity;
+                return ((float) $item->unit_price * $keptRatio - (float) $item->unit_cost) * $item->quantity;
             }), 2);
         });
     }

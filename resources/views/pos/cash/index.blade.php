@@ -57,7 +57,7 @@
         @if ($report->webOrders->isNotEmpty())
             Vendido y ganancia incluyen {{ money($report->webSold()) }} de la tienda online ({{ $report->webOrders->count() }} {{ $report->webOrders->count() === 1 ? 'pedido cobrado' : 'pedidos cobrados' }}).
         @endif
-        Ganancia de las ventas: lo vendido sin IVA menos el costo de los productos. Ganancia final: eso menos los gastos.
+        Ganancia de las ventas: lo vendido menos el costo de los productos. Ganancia final: eso menos los gastos.
         Quedó en la caja: toda la plata que entró menos la que salió, incluidas las compras pagadas.
         @if ($report->onAccount > 0)
             De lo vendido, {{ money($report->onAccount) }} quedaron en cuenta corriente: cuentan como ganancia, pero esa plata todavía no entró.
