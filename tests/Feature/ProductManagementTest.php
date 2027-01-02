@@ -251,4 +251,14 @@ class ProductManagementTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('category_id');
     }
+
+    public function test_final_price_has_no_cents(): void
+    {
+        // 5991,74 + 21% = 7250,005: antes se mostraba $ 7.250,01.
+        $product = Product::factory()->create(['sale_price' => 5991.74, 'tax_rate' => 21]);
+
+        $this->assertSame(7250.0, $product->final_price);
+        $this->assertSame('$ 7.250,00', $product->pricingSummary()['final_price_label']);
+        $this->assertTrue(Product::query()->finalPriceBetween(7250, 7250)->whereKey($product->id)->exists());
+    }
 }

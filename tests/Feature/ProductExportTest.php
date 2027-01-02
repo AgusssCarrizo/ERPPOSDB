@@ -64,7 +64,7 @@ class ProductExportTest extends TestCase
         $this->assertEquals(50, $values['margen']);
         $this->assertEquals(1500, $values['precio_sin_iva']);
         $this->assertEquals(10.5, $values['iva']);
-        $this->assertEquals(1657.5, $values['precio_con_iva']);
+        $this->assertEquals(1658, $values['precio_con_iva'], 'El precio final va en pesos enteros.');
         $this->assertEquals(2000, $values['precio_anterior']);
         $this->assertEquals(7, $values['stock']);
         $this->assertSame('Sí', $values['activo']);
@@ -80,7 +80,9 @@ class ProductExportTest extends TestCase
         $checked = app(ProductImport::class)->check($rows);
 
         $this->assertSame([], $checked[0]['errors']);
-        $this->assertEquals(2345.67, $checked[0]['data']['net_price']);
+        // El precio sin IVA sale del final (entero): puede moverse unos centavos, pero el cliente paga lo mismo.
+        $this->assertEquals($product->final_price, $checked[0]['data']['final_price']);
+        $this->assertEqualsWithDelta(2345.67, $checked[0]['data']['net_price'], 0.5);
         $this->assertSame('kg', $checked[0]['data']['unit']);
         $this->assertSame($product->barcode, $checked[0]['data']['barcode']);
     }

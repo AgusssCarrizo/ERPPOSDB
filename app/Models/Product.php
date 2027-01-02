@@ -48,9 +48,9 @@ class Product extends Model
 
     /**
      * Precio final con IVA calculado en SQL (para filtrar y ordenar). Va 100.0 porque en SQLite
-     * 21 / 100 es división entera y da 0.
+     * 21 / 100 es división entera y da 0. Redondea igual que `final_price`.
      */
-    public const FINAL_PRICE_SQL = '(sale_price * (1 + tax_rate / 100.0))';
+    public const FINAL_PRICE_SQL = 'ROUND(sale_price * (1 + tax_rate / 100.0))';
 
     /**
      * Cuántos días es "novedad" un producto desde que se publicó en la tienda.
@@ -268,11 +268,12 @@ class Product extends Model
     }
 
     /**
-     * Precio final con IVA incluido.
+     * Precio final con IVA incluido, siempre en pesos enteros: el precio sin IVA se guarda con dos
+     * decimales y, al sumarle el IVA, un precio redondo como 7250 daba 7250,01.
      */
     protected function finalPrice(): Attribute
     {
-        return Attribute::get(fn () => round($this->sale_price * (1 + $this->tax_rate / 100), 2));
+        return Attribute::get(fn () => round($this->sale_price * (1 + $this->tax_rate / 100)));
     }
 
     /**

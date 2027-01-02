@@ -70,7 +70,8 @@ Alpine.data('productForm', ({ cost, price, tax, taxPresets, image }) => ({
     },
 
     get finalPrice() {
-        return (this.price || 0) + this.taxAmount;
+        // En pesos enteros, igual que Product::final_price
+        return Math.round((this.price || 0) + this.taxAmount);
     },
 
     money(value) {
