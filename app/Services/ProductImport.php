@@ -263,7 +263,7 @@ class ProductImport
             'cost' => $cost ?? 0.0,
             'net_price' => $netPrice ?? 0.0,
             'tax' => $tax,
-            'final_price' => round(($netPrice ?? 0) * (1 + $tax / 100), 2),
+            'final_price' => round(($netPrice ?? 0) * (1 + $tax / 100)),
             'margin' => $cost > 0 && $netPrice !== null ? round(($netPrice - $cost) / $cost * 100, 1) : null,
             'stock' => $stock ?? 0,
             'min_stock' => $minStock ?? 0,
